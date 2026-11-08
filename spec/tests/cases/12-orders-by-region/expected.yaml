@@ -1,0 +1,12 @@
+rows:
+- - East
+  - 13
+- - North
+  - 25
+- - South
+  - 13
+- - West
+  - 12
+- - null
+  - 27
+ordered: true

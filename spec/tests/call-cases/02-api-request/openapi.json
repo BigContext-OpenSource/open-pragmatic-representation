@@ -1,0 +1,97 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Shop API",
+  "version": "1"
+ },
+ "servers": [
+  {
+   "url": "https://api.shop.example/v1"
+  },
+  {
+   "url": "https://staging.shop.example/v1"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "parameters": {
+   "Limit": {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    }
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
+ "paths": {
+  "/stores/{store_id}/orders": {
+   "get": {
+    "operationId": "listStoreOrders",
+    "parameters": [
+     {
+      "name": "store_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "completed",
+        "cancelled",
+        "returned"
+       ]
+      }
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     }
+    ]
+   }
+  },
+  "/messages": {
+   "post": {
+    "operationId": "sendMessage",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "channel": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "channel"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

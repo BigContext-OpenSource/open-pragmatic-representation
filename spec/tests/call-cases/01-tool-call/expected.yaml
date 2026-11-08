@@ -1,0 +1,12 @@
+step: p.post
+request:
+  server: t.chat
+  method: tools/call
+  params:
+    name: post_message
+    arguments:
+      channel: regional-managers
+      text:
+        $from:
+          step: p.draft
+          output: message

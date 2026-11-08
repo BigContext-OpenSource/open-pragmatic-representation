@@ -1,0 +1,21 @@
+{
+ "tools": [
+  {
+   "name": "pause_stores",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "store_ids"
+    ],
+    "properties": {
+     "store_ids": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

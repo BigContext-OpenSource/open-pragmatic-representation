@@ -1,0 +1,345 @@
+schema_version: 1.3.0
+source:
+  id: shop-cases
+  title: Open Pragmatic Representation test cases
+things:
+- id: t.lena
+  label: Lena
+  thing_type: person
+- id: t.planner
+  label: planning agent
+  thing_type: agent
+- id: t.shop.stores
+  label: stores
+  thing_type: table
+  physical_name: shop.stores
+- id: t.shop.stores.store_id
+  label: store_id
+  thing_type: field
+- id: t.shop.stores.region
+  label: region
+  thing_type: field
+- id: t.shop.orders
+  label: orders
+  thing_type: table
+  physical_name: shop.orders
+- id: t.shop.orders.order_id
+  label: order_id
+  thing_type: field
+- id: t.shop.orders.ordered_on
+  label: ordered_on
+  thing_type: field
+- id: t.shop.orders.status
+  label: status
+  thing_type: field
+- id: t.shop.orders.amount
+  label: amount
+  thing_type: field
+- id: t.shop.orders.store_id
+  label: store_id
+  thing_type: field
+- id: t.shop.order_lines
+  label: order_lines
+  thing_type: table
+  physical_name: shop.order_lines
+- id: t.shop.order_lines.line_id
+  label: line_id
+  thing_type: field
+- id: t.shop.order_lines.order_id
+  label: order_id
+  thing_type: field
+- id: t.shop.order_lines.product
+  label: product
+  thing_type: field
+- id: t.shop.order_lines.quantity
+  label: quantity
+  thing_type: field
+- id: t.shop.order_lines.price
+  label: price
+  thing_type: field
+- id: t.shop.refunds
+  label: refunds
+  thing_type: table
+  physical_name: shop.refunds
+- id: t.shop.refunds.refund_id
+  label: refund_id
+  thing_type: field
+- id: t.shop.refunds.order_id
+  label: order_id
+  thing_type: field
+- id: t.shop.refunds.store_id
+  label: store_id
+  thing_type: field
+- id: t.shop.refunds.refunded_at
+  label: refunded_at
+  thing_type: field
+- id: t.shop.refunds.amount
+  label: amount
+  thing_type: field
+concepts:
+- id: c.net_sales
+  label: Net sales
+  concept_type: metric
+- id: c.orders
+  label: Orders
+  concept_type: metric
+- id: c.average_order_value
+  label: Average order value
+  concept_type: metric
+- id: c.average_amount
+  label: Average order amount
+  concept_type: metric
+- id: c.refunds
+  label: Refunds
+  concept_type: metric
+- id: c.net_revenue
+  label: Net revenue
+  concept_type: metric
+- id: c.items
+  label: Items sold
+  concept_type: metric
+- id: c.region
+  label: Region
+  concept_type: dimension
+- id: c.sales_calendar
+  label: Sales calendar
+  concept_type: calendar
+statements:
+- id: s.1
+  predicate: IdentifiedBy
+  subject: t.shop.stores
+  members:
+  - t.shop.stores.store_id
+  stated_by:
+  - t.lena
+- id: s.2
+  predicate: IdentifiedBy
+  subject: t.shop.orders
+  members:
+  - t.shop.orders.order_id
+  stated_by:
+  - t.lena
+- id: s.3
+  predicate: IdentifiedBy
+  subject: t.shop.order_lines
+  members:
+  - t.shop.order_lines.line_id
+  stated_by:
+  - t.lena
+- id: s.4
+  predicate: IdentifiedBy
+  subject: t.shop.refunds
+  members:
+  - t.shop.refunds.refund_id
+  stated_by:
+  - t.lena
+- id: s.5
+  predicate: Contains
+  subject: t.shop.orders
+  object: t.shop.orders.ordered_on
+  data_role: time_dimension
+  stated_by:
+  - t.lena
+- id: s.6
+  predicate: Contains
+  subject: t.shop.orders
+  object: t.shop.orders.status
+  data_role: dimension
+  stated_by:
+  - t.lena
+- id: s.7
+  predicate: Contains
+  subject: t.shop.orders
+  object: t.shop.orders.amount
+  data_role: measure
+  stated_by:
+  - t.lena
+- id: s.8
+  predicate: Contains
+  subject: t.shop.refunds
+  object: t.shop.refunds.refunded_at
+  data_role: time_dimension
+  stated_by:
+  - t.lena
+- id: s.9
+  predicate: Contains
+  subject: t.shop.refunds
+  object: t.shop.refunds.amount
+  data_role: measure
+  stated_by:
+  - t.lena
+- id: s.10
+  predicate: Contains
+  subject: t.shop.order_lines
+  object: t.shop.order_lines.quantity
+  data_role: measure
+  stated_by:
+  - t.lena
+- id: s.11
+  predicate: Contains
+  subject: t.shop.order_lines
+  object: t.shop.order_lines.product
+  data_role: dimension
+  stated_by:
+  - t.lena
+- id: s.12
+  predicate: Contains
+  subject: t.shop.stores
+  object: t.shop.stores.region
+  data_role: dimension
+  stated_by:
+  - t.lena
+- id: s.13
+  predicate: JoinsTo
+  subject: t.shop.orders
+  object: t.shop.stores
+  cardinality: many_to_one
+  key_pairs:
+  - from_field: t.shop.orders.store_id
+    to_field: t.shop.stores.store_id
+  stated_by:
+  - t.lena
+- id: s.14
+  predicate: JoinsTo
+  subject: t.shop.refunds
+  object: t.shop.stores
+  cardinality: many_to_one
+  key_pairs:
+  - from_field: t.shop.refunds.store_id
+    to_field: t.shop.stores.store_id
+  stated_by:
+  - t.lena
+- id: s.15
+  predicate: JoinsTo
+  subject: t.shop.order_lines
+  object: t.shop.orders
+  cardinality: many_to_one
+  key_pairs:
+  - from_field: t.shop.order_lines.order_id
+    to_field: t.shop.orders.order_id
+  stated_by:
+  - t.lena
+- id: s.16
+  predicate: ImplementedBy
+  subject: c.region
+  object: t.shop.stores.region
+  stated_by:
+  - t.lena
+- id: s.17
+  predicate: HasProperty
+  subject: c.sales_calendar
+  standard_attribute: week_start
+  property_value:
+    value: Sunday
+  stated_by:
+  - t.lena
+- id: s.18
+  predicate: ComputedAs
+  subject: c.net_sales
+  metric_type: simple
+  aggregation: sum
+  expression: amount
+  base: t.shop.orders
+  time_dimension: t.shop.orders.ordered_on
+  filters: &id001
+  - description: the order is not cancelled
+    field: t.shop.orders.status
+    comparator: not_equal
+    values:
+    - value: cancelled
+  stated_by:
+  - t.lena
+- id: s.19
+  predicate: ComputedAs
+  subject: c.orders
+  metric_type: simple
+  aggregation: count_distinct
+  expression: order_id
+  base: t.shop.orders
+  time_dimension: t.shop.orders.ordered_on
+  filters: *id001
+  stated_by:
+  - t.lena
+- id: s.20
+  predicate: ComputedAs
+  subject: c.average_order_value
+  metric_type: ratio
+  expression: net sales divided by orders
+  numerator: c.net_sales
+  denominator: c.orders
+  stated_by:
+  - t.lena
+- id: s.21
+  predicate: ComputedAs
+  subject: c.average_amount
+  metric_type: simple
+  aggregation: average
+  expression: amount
+  base: t.shop.orders
+  time_dimension: t.shop.orders.ordered_on
+  filters: *id001
+  stated_by:
+  - t.lena
+- id: s.22
+  predicate: ComputedAs
+  subject: c.refunds
+  metric_type: simple
+  aggregation: sum
+  expression: amount
+  base: t.shop.refunds
+  time_dimension: t.shop.refunds.refunded_at
+  stated_by:
+  - t.lena
+- id: s.23
+  predicate: ComputedAs
+  subject: c.net_revenue
+  metric_type: derived
+  expression: net_sales - refunds
+  inputs:
+  - c.net_sales
+  - c.refunds
+  stated_by:
+  - t.lena
+- id: s.24
+  predicate: ComputedAs
+  subject: c.items
+  metric_type: simple
+  aggregation: sum
+  expression: quantity
+  base: t.shop.order_lines
+  time_dimension: t.shop.orders.ordered_on
+  stated_by:
+  - t.lena
+opr_version: 2.0.0
+planned_by: t.planner
+request:
+  id: r.1
+  request_text: top 3 regions
+  asked_by: t.lena
+  asked_on: '2026-11-12'
+obligations:
+- id: o.1
+  obligation_text: The figures are computed as the definitions in force say.
+  checks:
+  - check_kind: done
+    of_step: p.1
+plan_steps:
+- id: p.1
+  step_type: QueryStep
+  serves:
+  - o.1
+  relies_on:
+  - s.18
+  - s.13
+  metrics:
+  - c.net_sales
+  period:
+    start: '2026-10-01'
+    end: '2026-10-31'
+  breakdown:
+  - c.region
+  order_by:
+  - output: net_sales
+    descending: true
+  - output: region
+  row_limit: 3

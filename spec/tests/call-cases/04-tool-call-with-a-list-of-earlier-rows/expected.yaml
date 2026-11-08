@@ -1,0 +1,11 @@
+step: p.pause
+request:
+  server: t.ops
+  method: tools/call
+  params:
+    name: pause_stores
+    arguments:
+      store_ids:
+        $from:
+          step: p.top
+          output: store

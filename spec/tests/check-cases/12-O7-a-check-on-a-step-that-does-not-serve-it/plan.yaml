@@ -1,0 +1,283 @@
+schema_version: 1.3.0
+source:
+  id: shop-plan
+  title: A plan for an online shop
+things:
+- id: t.lena
+  label: Lena
+  thing_type: person
+- id: t.omar
+  label: Omar
+  thing_type: person
+- id: t.planner
+  label: planning agent
+  thing_type: agent
+- id: t.chat
+  label: team chat
+  thing_type: system
+- id: t.chat.post
+  label: post_message
+  thing_type: tool
+  physical_name: post_message
+- id: t.shop.orders
+  label: orders
+  thing_type: table
+  physical_name: shop.orders
+- id: t.shop.orders.order_id
+  label: order_id
+  thing_type: field
+- id: t.shop.orders.ordered_on
+  label: ordered_on
+  thing_type: field
+- id: t.shop.orders.status
+  label: status
+  thing_type: field
+- id: t.shop.orders.amount
+  label: amount
+  thing_type: field
+- id: t.shop.orders.store_id
+  label: store_id
+  thing_type: field
+- id: t.shop.stores
+  label: stores
+  thing_type: table
+  physical_name: shop.stores
+- id: t.shop.stores.store_id
+  label: store_id
+  thing_type: field
+- id: t.shop.stores.region
+  label: region
+  thing_type: field
+concepts:
+- id: c.net_sales
+  label: Net sales
+  concept_type: metric
+- id: c.region
+  label: Region
+  concept_type: dimension
+- id: c.sales_calendar
+  label: Sales calendar
+  concept_type: calendar
+statements:
+- id: s.1
+  predicate: IdentifiedBy
+  subject: t.shop.orders
+  members:
+  - t.shop.orders.order_id
+  stated_by:
+  - t.lena
+- id: s.2
+  predicate: IdentifiedBy
+  subject: t.shop.stores
+  members:
+  - t.shop.stores.store_id
+  stated_by:
+  - t.lena
+- id: s.3
+  predicate: Contains
+  subject: t.shop.orders
+  object: t.shop.orders.ordered_on
+  data_role: time_dimension
+  stated_by:
+  - t.lena
+- id: s.4
+  predicate: Contains
+  subject: t.shop.orders
+  object: t.shop.orders.status
+  data_role: dimension
+  stated_by:
+  - t.lena
+- id: s.5
+  predicate: Contains
+  subject: t.shop.orders
+  object: t.shop.orders.amount
+  data_role: measure
+  stated_by:
+  - t.lena
+- id: s.6
+  predicate: Contains
+  subject: t.shop.stores
+  object: t.shop.stores.region
+  data_role: dimension
+  stated_by:
+  - t.lena
+- id: s.7
+  predicate: JoinsTo
+  subject: t.shop.orders
+  object: t.shop.stores
+  key_pairs:
+  - from_field: t.shop.orders.store_id
+    to_field: t.shop.stores.store_id
+  cardinality: many_to_one
+  stated_by:
+  - t.lena
+- id: s.8
+  predicate: ImplementedBy
+  subject: c.region
+  object: t.shop.stores.region
+  stated_by:
+  - t.lena
+- id: s.9
+  predicate: ComputedAs
+  subject: c.net_sales
+  metric_type: simple
+  aggregation: sum
+  expression: amount
+  base: t.shop.orders
+  time_dimension: t.shop.orders.ordered_on
+  filters:
+  - description: the order is not cancelled
+    field: t.shop.orders.status
+    comparator: not_equal
+    values:
+    - value: cancelled
+  stated_by:
+  - t.lena
+- id: s.10
+  predicate: Gap
+  subject: c.sales_calendar
+  text: Which day the shop's week starts on is not in the context.
+  stated_by:
+  - t.planner
+- id: s.11
+  predicate: Rule
+  modality: must
+  action:
+    verb: approve
+    objects:
+    - t.chat.post
+  binds:
+  - t.omar
+  evidence:
+  - quote: Anything posted to the regional managers' channel is approved by Omar first.
+- id: s.12
+  predicate: PartOf
+  subject: t.chat.post
+  object: t.chat
+  stated_by:
+  - t.lena
+opr_version: 2.0.0
+planned_by: t.planner
+request:
+  id: r.2
+  request_text: Post last week's net sales by region to the regional managers.
+  asked_by: t.omar
+  asked_on: '2026-11-03'
+obligations:
+- id: o.week_start
+  obligation_text: The day the shop's week starts on is known.
+  checks:
+  - check_kind: done
+    of_step: p.post
+  relies_on:
+  - s.10
+- id: o.figures
+  obligation_text: Last week's net sales by region are computed as the definition in force says.
+  checks:
+  - check_kind: met
+    of_obligation: o.week_start
+  - check_kind: row_count
+    of_step: p.net_sales
+    check_comparator: at_least
+    values:
+    - value: '1'
+  relies_on:
+  - s.9
+- id: o.posted
+  obligation_text: The regional managers have the figures, as Omar approved them.
+  checks:
+  - check_kind: approved
+    of_step: p.approve
+  - check_kind: done
+    of_step: p.post
+  relies_on:
+  - s.11
+plan_steps:
+- id: p.ask_week
+  step_type: AskStep
+  step_text: Ask Lena which day the shop's week starts on.
+  serves:
+  - o.week_start
+  relies_on:
+  - s.10
+  of_gaps:
+  - s.10
+  ask_to:
+  - t.lena
+  channel: t.chat
+- id: p.net_sales
+  step_type: QueryStep
+  step_text: Net sales by region for last week
+  serves:
+  - o.figures
+  relies_on:
+  - s.9
+  - s.7
+  - s.8
+  - s.10
+  after:
+  - p.ask_week
+  metrics:
+  - c.net_sales
+  breakdown:
+  - c.region
+  period:
+    previous: 1
+    time_grain: week
+    calendar: c.sales_calendar
+  order_by:
+  - output: region
+    nulls: last
+- id: p.draft
+  step_type: DraftStep
+  step_text: A short message with the figures, one line per region.
+  serves:
+  - o.posted
+  relies_on:
+  - s.9
+  after:
+  - p.net_sales
+  from_steps:
+  - p.net_sales
+  draft_outputs:
+  - message
+- id: p.approve
+  step_type: ApprovalStep
+  step_text: Omar approves the message before it is posted.
+  serves:
+  - o.posted
+  relies_on:
+  - s.11
+  after:
+  - p.draft
+  ask_to:
+  - t.omar
+  channel: t.chat
+  approves:
+  - p.post
+- id: p.post
+  step_type: ToolStep
+  step_text: Post the approved message to the regional managers' channel.
+  serves:
+  - o.posted
+  relies_on:
+  - s.11
+  - s.12
+  after:
+  - p.approve
+  runs_when:
+  - check_kind: approved
+    of_step: p.approve
+  tool: t.chat.post
+  server: t.chat
+  action:
+    verb: tell
+    specific_verb: post
+    objects:
+    - c.net_sales
+  arguments:
+  - argument_name: channel
+    argument_value: regional-managers
+  - argument_name: text
+    from_step: p.draft
+    from_output: message

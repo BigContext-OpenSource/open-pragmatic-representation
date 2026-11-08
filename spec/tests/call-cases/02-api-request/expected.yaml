@@ -1,0 +1,12 @@
+step: p.api
+request:
+  server: t.shop_api
+  request:
+    method: GET
+    url: https://api.shop.example/v1/stores/4/orders
+    headers: {}
+    query:
+      status: completed
+    body: null
+    auth:
+    - bearerAuth

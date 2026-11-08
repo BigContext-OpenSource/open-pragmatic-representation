@@ -1,0 +1,37 @@
+{
+ "tools": [
+  {
+   "name": "post_message",
+   "description": "Post a message to a channel.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "channel": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "urgent": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "channel",
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "list_channels",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ ]
+}

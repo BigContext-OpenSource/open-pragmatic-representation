@@ -1,0 +1,124 @@
+{
+ "engine": "duckdb",
+ "columns": [
+  {
+   "schema": "shop",
+   "table": "orders",
+   "column": "order_id",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "orders",
+   "column": "ordered_on",
+   "data_type": "DATE",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "orders",
+   "column": "status",
+   "data_type": "VARCHAR",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "orders",
+   "column": "amount",
+   "data_type": "DOUBLE",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "orders",
+   "column": "store_id",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "order_lines",
+   "column": "line_id",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "order_lines",
+   "column": "order_id",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "order_lines",
+   "column": "product",
+   "data_type": "VARCHAR",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "order_lines",
+   "column": "quantity",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "order_lines",
+   "column": "price",
+   "data_type": "DOUBLE",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "refunds",
+   "column": "refund_id",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "refunds",
+   "column": "order_id",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "refunds",
+   "column": "store_id",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "refunds",
+   "column": "refunded_at",
+   "data_type": "TIMESTAMP",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "refunds",
+   "column": "amount",
+   "data_type": "DOUBLE",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "stores",
+   "column": "store_id",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "stores",
+   "column": "region",
+   "data_type": "VARCHAR",
+   "numeric_scale": null
+  }
+ ]
+}

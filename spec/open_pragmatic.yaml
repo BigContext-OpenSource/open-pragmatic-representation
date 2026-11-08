@@ -1,0 +1,263 @@
+# serves: F-060 — Write a plan in Open Pragmatic Representation, an open standard that compiles to SQL, tool calls and API calls
+id: https://w3id.org/open-pragmatic-representation
+name: open_pragmatic
+title: Open Pragmatic Representation
+version: 2.0.0
+description: >-
+  A request and the plan that fulfils it: what must be true when it is done, the context each step relies on (BigContext
+  Schema statements, unchanged), and the steps, typed so a compiler turns query, tool and API steps into SQL, MCP tool
+  calls and HTTP requests.
+license: Apache-2.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  opr: https://w3id.org/open-pragmatic-representation/
+  bcs: https://w3id.org/bigcontext-schema/
+default_prefix: opr
+default_range: string
+imports:
+  - linkml:types
+  - bigcontext_schema
+
+classes:
+  PlanDocument:
+    is_a: ContextDocument
+    tree_root: true
+    description: A BigContext Schema document with a plan's parts; its things, concepts and statements are the context. The request's asked_on is the plan's date; its source has no as_of.
+    slots: [opr_version, planned_by, request, obligations, plan_steps, not_followed, compiled]
+    slot_usage:
+      opr_version: {required: true}
+      request: {required: true}
+
+  Request:
+    description: What was asked, by whom, when and through what.
+    slots: [id, request_text, asked_by, asked_on, asked_via]
+    slot_usage:
+      request_text: {required: true}
+      asked_on: {required: true}
+
+  Obligation:
+    description: What must be true when the request is done; met when every check holds.
+    slots: [id, obligation_text, checks, relies_on, note]
+    slot_usage:
+      obligation_text: {required: true}
+      checks: {required: true}
+
+  Check:
+    description: One condition code decides from the runner's records.
+    slots: [check_kind, of_step, of_gap, of_obligation, output, check_comparator, values]
+    slot_usage:
+      check_kind: {required: true}
+
+  PlanStep:
+    abstract: true
+    description: One step of the plan.
+    slots: [id, step_type, step_text, serves, relies_on, follows, action, when, when_any, unless, even_if, within, due_by, recurrence,
+            after, runs_when, replaces, note]
+    slot_usage:
+      step_type: {required: true}
+      serves: {required: true}
+
+  QueryStep:
+    is_a: PlanStep
+    description: A query compiled to SQL from the context's definitions.
+    slots: [metrics, breakdown, time_breakdown, filters, period, order_by, row_limit, output_names]
+    slot_usage:
+      metrics: {required: true}
+
+  ToolStep:
+    is_a: PlanStep
+    description: A call of an MCP tool, compiled to a tools/call request.
+    slots: [tool, server, arguments]
+    slot_usage:
+      tool: {required: true}
+      action: {required: true}
+
+  ApiStep:
+    is_a: ToolStep
+    description: A call of an API operation, compiled to an HTTP request from its OpenAPI description (the tool's physical_name is its operationId).
+
+  AskStep:
+    is_a: PlanStep
+    description: A question to people, to answer a Gap.
+    slots: [of_gaps, ask_to, channel]
+    slot_usage:
+      ask_to: {required: true}
+
+  ApprovalStep:
+    is_a: PlanStep
+    description: An approval of other steps, by the people named.
+    slots: [ask_to, channel, approves, grants]
+    slot_usage:
+      approves: {required: true}
+      ask_to: {required: true}
+
+  DraftStep:
+    is_a: PlanStep
+    description: Text a runner writes from earlier query steps' outputs and the context (a message); typed and checked, not compiled.
+    slots: [from_steps, draft_outputs]
+    slot_usage:
+      from_steps: {required: true}
+      draft_outputs: {required: true}
+
+  WaitStep:
+    is_a: PlanStep
+    description: A wait until a time or for a duration.
+    slots: [until, wait_within]
+
+  Argument:
+    description: A value, or an earlier step's output, for a tool's or an operation's parameter.
+    slots: [argument_name, argument_value, from_step, from_output]
+    slot_usage:
+      argument_name: {required: true}
+    exactly_one_of:
+      - slot_conditions: {argument_value: {required: true}}
+      - slot_conditions: {from_step: {required: true}}
+
+  Ordering:
+    slots: [output, descending, nulls]
+    slot_usage:
+      output: {required: true}
+
+  TimeBreakdown:
+    slots: [time_grain, calendar]
+    slot_usage:
+      time_grain: {required: true}
+
+  OutputName:
+    slots: [name_of, output]
+    slot_usage:
+      name_of: {required: true}
+      output: {required: true}
+
+  NotFollowed:
+    description: A procedure step this plan does not follow, and the context that says why.
+    slots: [procedure_step, because_of]
+    slot_usage:
+      procedure_step: {required: true}
+      because_of: {required: true}
+
+  Compiled:
+    description: What one step compiled to for one target, or why it was refused.
+    slots: [of_step, target, profile, compiler, server, sql, parameters, request_body, schema_digest, words, digest, refused, reads, tables]
+    slot_usage:
+      of_step: {required: true}
+      target: {required: true}
+    exactly_one_of:
+      - slot_conditions: {sql: {required: true}}
+      - slot_conditions: {request_body: {required: true}}
+      - slot_conditions: {refused: {required: true}}
+
+  Refusal:
+    slots: [code, words, refers_to]
+    slot_usage:
+      code: {required: true}
+      words: {required: true}
+
+slots:
+  opr_version: {pattern: "^\\d+\\.\\d+(\\.\\d+)?$", description: "The version of Open Pragmatic Representation the document follows."}
+  planned_by: {range: Thing, description: "Who wrote the plan: a person or an agent."}
+  request: {range: Request, inlined: true}
+  obligations: {range: Obligation, multivalued: true, inlined_as_list: true}
+  plan_steps: {range: PlanStep, multivalued: true, inlined_as_list: true}
+  not_followed: {range: NotFollowed, multivalued: true, inlined_as_list: true}
+  compiled: {range: Compiled, multivalued: true, inlined_as_list: true}
+  request_text: {description: "The words as asked."}
+  asked_by: {range: Thing}
+  asked_on: {pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "The plan's date: statements are read in force on it, and periods count from it as the day the plan is applied."}
+  asked_via: {range: Thing}
+  obligation_text: {}
+  checks: {range: Check, multivalued: true, inlined_as_list: true}
+  check_kind: {range: CheckKindEnum}
+  of_step: {range: PlanStep}
+  of_gap: {range: Gap}
+  of_gaps: {range: Gap, multivalued: true, description: "The Gaps an ask is to answer; none when it asks a performer to do a procedure step it follows."}
+  of_obligation: {range: Obligation}
+  from_steps: {range: QueryStep, multivalued: true}
+  draft_outputs: {multivalued: true, description: "The names of the texts a draft step gives, each a string."}
+  output: {description: "An output of a query step, by name."}
+  check_comparator: {range: ComparatorEnum}
+  step_type: {designates_type: true, range: string, description: "The step's class name (QueryStep)."}
+  step_text: {description: "What the step does, in words."}
+  serves: {range: Obligation, multivalued: true}
+  relies_on: {range: Element, multivalued: true, description: "The context elements the step or obligation relies on."}
+  follows: {range: Step, description: "The procedure step this plan step follows."}
+  after: {range: PlanStep, multivalued: true}
+  runs_when: {range: Check, multivalued: true, inlined_as_list: true, description: "Checks that must hold before the step runs."}
+  replaces: {range: PlanStep, multivalued: true}
+  metrics: {range: Concept, multivalued: true}
+  breakdown: {range: Element, multivalued: true}
+  time_breakdown: {range: TimeBreakdown, inlined: true}
+  order_by: {range: Ordering, multivalued: true, inlined_as_list: true}
+  row_limit: {range: integer, minimum_value: 1}
+  output_names: {range: OutputName, multivalued: true, inlined_as_list: true}
+  tool: {range: Thing}
+  server: {range: Thing}
+  arguments: {range: Argument, multivalued: true, inlined_as_list: true}
+  ask_to: {range: Element, multivalued: true, description: "The people, teams or roles asked, as a procedure step's performer names them."}
+  channel: {range: Thing}
+  approves: {range: PlanStep, multivalued: true}
+  grants: {range: Concept, description: "The approval state the approval puts in place, named by a gate's unless."}
+  until: {range: datetime}
+  wait_within: {range: Value, inlined: true}
+  argument_name: {}
+  argument_value: {range: Any, description: "A JSON value: a string, number, boolean, list or object."}
+  from_step: {range: PlanStep}
+  from_output: {}
+  descending: {range: boolean}
+  nulls: {range: NullsEnum}
+  name_of: {range: Element}
+  procedure_step: {range: Step}
+  because_of: {range: Element, multivalued: true}
+  target: {range: TargetEnum}
+  profile: {}
+  compiler: {}
+  sql: {}
+  parameters: {range: Any}
+  request_body: {range: Any}
+  schema_digest: {}
+  words: {}
+  digest: {}
+  refused: {range: Refusal, inlined: true}
+  reads: {range: Element, multivalued: true, description: "The statements resolve read for a query step: the definition chosen, joins, statuses, rules, the calendar."}
+  tables: {range: Thing, multivalued: true, description: "The tables a query step's statement reads."}
+  code: {range: RefusalCodeEnum}
+  refers_to: {multivalued: true, description: "Ids of the elements, steps or obligations the refusal names."}
+
+enums:
+  CheckKindEnum:
+    permissible_values: {done: {}, row_count: {}, any_row: {}, every_row: {}, answered: {}, approved: {}, met: {description: "Another obligation is met."}}
+  TargetEnum:
+    permissible_values: {postgres: {}, bigquery: {}, snowflake: {}, databricks: {}, duckdb: {}, mcp: {}, http: {}}
+  NullsEnum:
+    permissible_values: {first: {}, last: {}}
+  RefusalCodeEnum:
+    permissible_values:
+      no-definition: {}
+      two-definitions: {}
+      no-aggregation: {}
+      no-base: {}
+      expression-not-sql: {}
+      no-field: {}
+      no-data-type: {}
+      type-mismatch: {}
+      no-time-dimension: {}
+      no-time-zone: {}
+      no-week-start: {}
+      two-calendars: {}
+      needs-approval: {}
+      fan-out: {}
+      two-join-paths: {}
+      join-cardinality-unknown: {}
+      breakdown-not-reachable: {}
+      filter-not-reachable: {}
+      limit-needs-total-order: {}
+      replaced-table: {}
+      rule-undecidable: {}
+      two-systems: {}
+      no-target: {}
+      not-in-this-version: {}
+      target-lacks-construct: {}
+      no-tool-description: {}
+      arguments-invalid: {}
+      no-operation: {}
+      no-server: {}
