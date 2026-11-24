@@ -119,6 +119,20 @@
    "column": "region",
    "data_type": "VARCHAR",
    "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "stores",
+   "column": "lease_start",
+   "data_type": "DATE",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "stores",
+   "column": "lease_end",
+   "data_type": "DATE",
+   "numeric_scale": null
   }
  ]
 }

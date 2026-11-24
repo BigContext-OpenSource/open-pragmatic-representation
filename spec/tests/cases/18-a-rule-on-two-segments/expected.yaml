@@ -1,0 +1,12 @@
+rows:
+- - East
+  - '987.83'
+- - North
+  - '2603.26'
+- - South
+  - '469.82'
+- - West
+  - '1051.86'
+- - null
+  - '2305.28'
+ordered: true

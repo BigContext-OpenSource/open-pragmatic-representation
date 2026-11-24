@@ -4,17 +4,17 @@
 An open standard for one request and the plan that fulfils it: what must be true when it is done, the context each step
 relies on, and steps a compiler turns into SQL, MCP tool calls and HTTP requests.
 
-Status: version 2.0.0; Databricks' text is written and parsed, and not yet run on the engine (see `CHANGELOG.md`).
+Status: version 2.1.0; Databricks' text is written and parsed, and not yet run on the engine (see `CHANGELOG.md`).
 Licence: Apache 2.0.
 
 A plan document is a [BigContext Schema](https://w3id.org/bigcontext-schema) document with a plan's own parts. Its
-things, concepts and statements are the context the plan relies on, copied unchanged; the plan states nothing about the
-business itself.
+things, concepts and statements are the context the plan relies on, copied unchanged. The planner adds its own questions,
+and decides nothing about the business.
 
 | Path | What |
 |---|---|
-| `spec/open_pragmatic.yaml` | the LinkML schema, importing BigContext Schema 1.3.0 |
-| `spec/vendor/bigcontext-schema/` | BigContext Schema at tag `v1.3.0`, the version imported |
+| `spec/open_pragmatic.yaml` | the LinkML schema, importing BigContext Schema 1.5.0 |
+| `spec/vendor/bigcontext-schema/` | BigContext Schema at tag `v1.5.0`, the version imported |
 | `spec/importmap.json` | where the import resolves |
 | `spec/generated/open_pragmatic.schema.json` | the JSON Schema generated from the LinkML schema |
 | `spec/guide.md` | how to write each part of a plan, and the rules a checker applies |

@@ -1,12 +1,14 @@
 <!-- serves: F-060 — Write a plan in Open Pragmatic Representation, an open standard that compiles to SQL, tool calls and API calls -->
 # Compiling a query step
 
-Open Pragmatic Representation 2.0. A compiler turns a query step into one SQL statement for one engine, from the plan's
+Open Pragmatic Representation 2.1. A compiler turns a query step into one SQL statement for one engine, from the plan's
 context and the engine's catalog, or refuses it with a code from the list below. It chooses nothing the context leaves
-open.
+open. A plan of a later version is refused `not-in-this-version`; a 2.0 plan is compiled as 2.1 reads it.
 
 ## What the compiler reads
 
+- **The document's `statements`**, and nothing inside an extension: a statement an extension carries (an earlier
+  version beside the one in force) is not read.
 - **Statements in force** on the request's `asked_on`: dated to include it, not negated, not someone's view, stated as
   certain, decided, and not replaced by one in force (BigContext Schema's own reading).
 - **One definition per metric**: of a metric's `ComputedAs` statements in force, those marked variant, alias, broken,
@@ -39,14 +41,17 @@ A field a statement the step uses carries is read, or tolerated (it never change
 
 | Statement or part | Read |
 |---|---|
-| `ComputedAs` | `aggregation`, `base`, `calendar`, `denominator`, `dialect`, `expression`, `filters`, `inputs`, `metric_type`, `numerator`, `subject`, `time_dimension` |
+| `ComputedAs` | `aggregation`, `base`, `calendar`, `denominator`, `dialect`, `expression`, `filters`, `inputs`, `metric_type`, `numerator`, `reporting_grain`, `scope`, `subject`, `time_dimension`, `values` |
 | `JoinsTo` | `cardinality`, `join_type`, `key_pairs`, `object`, `role`, `subject` |
-| `ImplementedBy` | `expression`, `object`, `primary`, `subject` |
-| a condition (a filter) | `about`, `comparator`, `description`, `field`, `values` |
-| a value | `datatype`, `value` |
+| `ImplementedBy` | `expression`, `filters`, `object`, `primary`, `subject` |
+| `Rule`, a row rule binding a total | `action`, `binds`, `modality`, `overrides`, `scope`, `unless`, `when`, `when_any` |
+| a row rule's action | `objects`, `to`, `verb` |
+| a condition (a filter) | `about`, `comparator`, `compare_to`, `description`, `field`, `values` |
+| a condition's value | `datatype`, `value` |
+| a definition's value (an offset) | `datatype`, `unit`, `value`, `value_role` |
 | a key pair | `from_field`, `to_field` |
 
-Tolerated on every statement: `answers`, `as_of`, `because`, `certainty`, `currently`, `decided_by`, `decided_in`, `decided_on`, `decision_status`, `disputed_by`, `endorsed_by`, `evidence`, `extensions`, `held_by`, `id`, `importance`, `informed`, `label`, `note`, `predicate`, `proposed_by`, `ratified_by`, `ratified_in`, `ratified_on`, `recorded_on`, `so_that`, `stated_by`, `supersedes`, `valid_from`, `valid_to`.
+Tolerated on every statement: `answers`, `as_of`, `because`, `certainty`, `currently`, `decided_by`, `decided_in`, `decided_on`, `decision_status`, `disputed_by`, `endorsed_by`, `especially_when`, `even_if`, `evidence`, `extensions`, `held_by`, `id`, `importance`, `informed`, `label`, `note`, `predicate`, `proposed_by`, `ratified_by`, `ratified_in`, `ratified_on`, `recorded_on`, `so_that`, `stated_by`, `supersedes`, `valid_from`, `valid_to`. Tolerated in a row rule's action: `detail`, `specific_verb`. Tolerated on a `JoinsTo`: `dedup`, since every total is made in its own CTE before any join, and a join that would repeat a totalled table's rows is refused `fan-out`. A rule that binds no total is not checked.
 
 On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` and `day_start` are refused.
 
@@ -61,30 +66,137 @@ On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` 
 - **Joins**: a field outside the base table is reached through `JoinsTo` statements, walked either way, the cardinality
   inverted when walked backwards. Joins are left joins: no row of the base table is dropped, and a row with no match
   groups under null. A join that repeats the base table's rows refuses a sum, count or average (`fan-out`).
+- **One join, several statements**: `JoinsTo` statements with the same two tables and the same key pairs, in either
+  direction, are one join; two cardinalities among them are refused `join-cardinality-unknown`. A join with no
+  cardinality takes one from the unique key (`IdentifiedBy`) its key pairs are exactly: the object table's, many to one;
+  the subject table's, one to many; both, one to one. A cardinality that says many on a side the key makes unique is
+  refused `join-cardinality-unknown`. A join given only as text (`keys`, no `key_pairs`) is never a second path; when
+  no other path exists it is refused `not-in-this-version`.
+- **Several chains of joins** from the base table to one table: a hop repeats rows when its join, as walked, is one to
+  many or many to many. A join with no cardinality and no unique key under its key pairs has a many side where that
+  side's table has unique keys in the context and none of them is within the join's fields of that table. A hop onto
+  that side repeats rows; the join's own cardinality stays unknown. A chain with a hop that repeats rows is not
+  counted when another chain has none. One chain left is the path; each chain not counted is named in a finding,
+  `join-chain-not-used`, with its joins and the unique keys read, and those keys are among the statements the step
+  reads. Several chains left are refused `two-join-paths`, naming each chain's joins; a hop of unknown cardinality
+  leaves its chain counted. When every chain repeats rows, all are counted.
 - **Several tables**: each table's metrics are totalled over its own rows, grouped by the breakdown; a spine of every
   breakdown key with a row in any of them is joined to each, a null key matching a null key.
 - **Period**: `start` and `end`, from the first day to the last; `last` n grains, the current one included as far as it
   has gone, the request's day among them; `previous` n whole grains before the current one. A week starts on the
   calendar's `week_start` (Monday or Sunday). The day of a civil date-time is as written; of an instant, in the
   calendar's `time_zone`, else the field's, else its table's.
-- **Filters**: a null passes no comparison but `is_null`.
+- **Filters**: a null passes no comparison but `is_null`. A filter given only as text is refused `not-in-this-version`.
+- **Two fields compared** (`compare_to`, with `equal`, `not_equal`, `more_than`, `at_least`, `less_than` or `at_most`):
+  two fields of one class, or two numbers, compare as they are; a date with a civil date-time compares with the
+  date-time's day; a date with an instant, with the instant's day in its time zone (the field's, else its table's), else
+  `no-time-zone`. Any other pair of classes, `values` and `compare_to` together, or another comparator, is refused
+  `not-in-this-version`. The other field may be a concept, read through its `ImplementedBy`.
+- **Comparisons with an earlier period**: an earlier-period metric is a `derived` `ComputedAs` with one input metric and
+  one value with `value_role: offset`, its `value` a whole number from 1 to 100 and its `unit` `day`, `week`, `month`,
+  `quarter` or `year`. Its `expression` is absent or the input's name; any other expression is refused
+  `expression-not-sql`.
+  - It is its input computed over the step's period moved back by the offset, at the step's time breakdown. Each table
+    the input's totals are counted over gets a second totals CTE, `<table>_totals_<n>_<unit>_earlier`, and each total
+    a second column, `<total>_<n>_<unit>_earlier`.
+  - Its rows run from the step's first day moved back to the step's day after moved back, each keeping its day of the
+    month. A first day the earlier month lacks becomes that month's last day (29 February a year back is 28 February);
+    a day after it lacks becomes the first day of the next month.
+  - Its time key is the truncated day moved forward by the offset, so an earlier row lands on the key of the row it
+    compares with. Both CTEs join the spine of keys.
+  - Its totals carry the same definition filters, rules and `scope` as the step's own: the definitions in force on
+    `asked_on` count both periods.
+  - A key with no rows in the earlier period reads a sum or a count as 0, and a change divided by it is null.
+  - A `last` period includes the request's day as far as it has gone; its earlier period covers the same days moved
+    back, not the whole earlier grain.
+  - A change is a derived metric over the two, compiled as its expression is written: one that multiplies by 100 gives
+    a percent. No unit is converted.
+  - A `reporting_grain` on the earlier-period metric's definition, or on a definition above it in the step's metric,
+    needs the step's time grain to be that grain or one it nests in (day in week; day in month in quarter in year), else
+    `offset-grain-finer`. With none, the step's time grain is used. On any other definition `reporting_grain` changes
+    nothing.
+  - The offset is a whole number of the step's time grain (a day: days or weeks; a week: weeks; a month: months,
+    quarters or years; a quarter: quarters or years; a year: years), else `offset-not-whole-grains`. With no time
+    breakdown, each CTE is one row per breakdown key, and any unit is allowed.
+  - A step with no `period` is refused `offset-needs-period`. Another `value_role` on a `ComputedAs`, an offset in
+    another unit, an earlier-period metric over an earlier-period metric and an offset on a cumulative metric are
+    refused `not-in-this-version`.
 - **Order and limit**: nulls placed explicitly (last unless the step says first), text in byte order; a limit needs an
   order over every breakdown output.
 - **Values** are bound as parameters, each typed by its field's class.
-- **Only a query** reaches an engine: one statement, holding nothing that writes.
+- **Names**: a part of a table's or column's name is written as the context writes it; one that is not a valid
+  unquoted identifier (a character other than ASCII letters, digits and `_`, or a leading digit) is written quoted, its
+  case kept.
+- **Only a query** reaches an engine: one statement, holding nothing that writes. A statement the read guard rejects is
+  refused `guard-refused`.
+
+## Rules on what a metric counts
+
+- **A row rule** is a `Rule` in force with `modality: must_not` and the verb `count`, `include`, `select` or `use`, or `modality: must` and the verb `exclude`. It names the rows a total must not count.
+- **Its rows are segments.** Each concept in the action's `objects` is a segment: the rows of the table its one
+  `ImplementedBy` in force names (several: the one marked primary) where every one of that statement's `filters` holds.
+  Two segments in `objects` mean a row in either one. A range is two filters of one segment, `at_least` and `at_most`,
+  each with `compare_to` another column.
+- **Its conditions**: each condition of `when`, `when_any` and `unless` is a field condition (`field`, `comparator`, and
+  `values` or `compare_to`), a segment of one filter, or a condition whose `about` names one segment. A row is left out
+  when it is in a segment of `objects` (when any is given), meets every condition of `when` and one of `when_any` (when
+  any is given), and meets none of `unless`. A comparison with a null does not hold: a row whose segment filter meets a
+  null is not in that segment.
+- **The totals it binds**: a total under a metric the rule's `scope` or its action's `to` names, where that metric is the
+  step's metric or one it is computed from (a ratio's numerator or denominator, a derived metric's inputs, and theirs).
+  The total's table reaches each segment's table through many-to-one joins; a bound total that cannot is refused
+  `filter-not-reachable`, naming the rule, the total and the table.
+- **Applied**: one more condition on each total it binds, `NOT (<the rows it leaves out>)`, each comparison written
+  `COALESCE(<comparison>, FALSE)`. The joins its filters need are left joins in that table's totals CTE.
+- **Refused `rule-undecidable`**: a segment with no `ImplementedBy`, implemented with no filters, with an `expression`, or
+  on something other than a table; a filter or a condition given only as a description; a rule with neither segments
+  nor conditions. No part of a rule is applied without the rest.
+- **A metric in `objects`** is a finding, `rule-not-applied`: the definition in force says which metrics it combines. When
+  the named metric is one the step's own definitions combine, the step is refused `rule-undecidable`, naming both
+  statements.
+- **A table or a field in `objects`**: a step that reads it is refused under `must_not` with
+  `include`, `join`, `select` or `use` (`replaced-table` with no condition, `needs-approval` when its `unless` names
+  an approval state, else `rule-undecidable`), and under `must approve` until an approval step approves the step
+  first. A rule whose `scope` names metrics binds only a step computing one of them.
+- **What a step reads**: a table its statement names; a field its statement names: in a total's expression, in a
+  filter of that total's definition or of a rule applied to it, as that total's time column, in the breakdown, in a
+  filter of the step, or as a join's key. A field is its column: the engine's catalog entry for its table's and its
+  own name, so two fields of one column are read together, and a field of the same name on another table is not.
+- **A rule about fields that holds**: a rule that binds the step, with one of those verbs (the action's `verb`, of
+  BigContext Schema's closed list; `specific_verb` is never read), whose `objects` are all fields the context places
+  in a table. Under `must_not` it holds when the step reads none of them. Under `must` it holds when the step reads
+  every one for each metric of the step that its `scope` or its action's `to` names (in one of that metric's totals,
+  the breakdown or a filter of the step), or anywhere when they name nothing; a join's key alone is not a use. A
+  `must` rule limited to something that is not a metric, or whose action carries more than `verb`, `objects`, `to`,
+  `detail` and `specific_verb`, never holds. A rule that holds is a finding, `rule-holds`, and is among the
+  statements read. A `must` rule naming a metric of the step that does not hold is a finding, `rule-not-applied`.
+- **Any other rule** whose action names the step's metrics, tables or fields (`label`, `aggregate`, `tell` ...) is a
+  finding, `rule-not-applied`, reported with the compiled statement for the runner to apply.
+- **A definition limited to another metric** (a `ComputedAs` whose `scope` names a metric) counts only that metric's
+  rows: each of its totals takes the filters and row rules the named metric's own totals over the same table carry, or,
+  over a table the named metric does not count, the rules bound to it. Such a total is kept apart from an unscoped use of
+  the same input. A named metric that counts one table in two ways is refused `not-in-this-version`; one with no
+  definition, `no-definition`.
+- **A ratio or a derived metric** whose totals over one table carry different rules, or are limited to different
+  metrics, is refused `inputs-count-different-rows`; totals limited to the same metric count the same rows, whichever
+  statement names it.
 
 ## What each engine writes
 
 Each profile's text for what means different things on different engines, over a date `d`, a civil date-time `c` and
 a sum's argument `x` (a float). Values are parameters, written as each driver takes them.
 
-| Profile | Day of `c` | Week from Monday | Week from Sunday | Exact sum | Parameter |
-|---|---|---|---|---|---|
-| `postgres/1` | `CAST(c AS DATE)` | `CAST(date_trunc('week', d) AS DATE)` | `CAST(d - CAST(EXTRACT(DOW FROM d) AS INTEGER) AS DATE)` | `SUM(CAST(x AS numeric(38,12)))` | `%(p0)s` |
-| `duckdb/1` | `CAST(c AS DATE)` | `CAST(date_trunc('week', d) AS DATE)` | `CAST(d - CAST(dayofweek(d) AS INTEGER) AS DATE)` | `SUM(CAST(x AS DECIMAL(38,12)))` | `$p0` |
-| `bigquery/1` | `DATE(c)` | `DATE_TRUNC(d, ISOWEEK)` | `DATE_TRUNC(d, WEEK)` | `SUM(ROUND(CAST(x AS BIGNUMERIC), 12))` | `@p0` |
-| `snowflake/1` | `TO_DATE(c)` | `DATEADD(day, -(DAYOFWEEKISO(d) - 1), d)` | `DATEADD(day, -MOD(DAYOFWEEKISO(d), 7), d)` | `SUM(CAST(x AS NUMBER(38,12)))` | `:1` |
-| `databricks/1` | `CAST(c AS DATE)` | `CAST(DATE_TRUNC('WEEK', d) AS DATE)` | `DATE_SUB(d, DAYOFWEEK(d) - 1)` | `SUM(CAST(x AS DECIMAL(38,12)))` | `:p0` |
+| Profile | Day of `c` | Week from Monday | Week from Sunday | Exact sum | Add n grains to a first day | Parameter |
+|---|---|---|---|---|---|---|
+| `postgres/1` | `CAST(c AS DATE)` | `CAST(date_trunc('week', d) AS DATE)` | `CAST(d - CAST(EXTRACT(DOW FROM d) AS INTEGER) AS DATE)` | `SUM(CAST(x AS numeric(38,12)))` | `CAST(d + INTERVAL '1 year' AS DATE)` | `%(p0)s` |
+| `duckdb/1` | `CAST(c AS DATE)` | `CAST(date_trunc('week', d) AS DATE)` | `CAST(d - CAST(dayofweek(d) AS INTEGER) AS DATE)` | `SUM(CAST(x AS DECIMAL(38,12)))` | `CAST(d + INTERVAL 1 YEAR AS DATE)` | `$p0` |
+| `bigquery/1` | `DATE(c)` | `DATE_TRUNC(d, ISOWEEK)` | `DATE_TRUNC(d, WEEK)` | `SUM(ROUND(CAST(x AS BIGNUMERIC), 12))` | `DATE_ADD(d, INTERVAL 1 YEAR)` | `@p0` |
+| `snowflake/1` | `TO_DATE(c)` | `DATEADD(day, -(DAYOFWEEKISO(d) - 1), d)` | `DATEADD(day, -MOD(DAYOFWEEKISO(d), 7), d)` | `SUM(CAST(x AS NUMBER(38,12)))` | `DATEADD(year, 1, d)` | `:1` |
+| `databricks/1` | `CAST(c AS DATE)` | `CAST(DATE_TRUNC('WEEK', d) AS DATE)` | `DATE_SUB(d, DAYOFWEEK(d) - 1)` | `SUM(CAST(x AS DECIMAL(38,12)))` | `ADD_MONTHS(d, 12)` | `:p0` |
+
+Adding grains is shown for one year and applied only to a truncated first day. PostgreSQL writes a quarter as 3
+months (`CAST(d + INTERVAL '3 month' AS DATE)`). Databricks writes `ADD_MONTHS(d, 3)` for a quarter,
+`ADD_MONTHS(d, 1)` for a month, `DATE_ADD(d, 7)` for a week and `DATE_ADD(d, 1)` for a day.
 
 Databricks refuses the day of an instant (its forms depend on the session's time zone), and its profile is not yet
 run on the engine.
@@ -114,14 +226,17 @@ A step reports its refusals in this order; a conforming compiler reports the sam
 | `no-aggregation` | {statement} does not say how {metric} adds up (sum, count, average...). |
 | `no-base` | {statement} does not say which table {metric} is counted over. |
 | `expression-not-sql` | {statement}'s expression for {metric} is not one SQL expression over columns: {why} |
-| `not-in-this-version` | {what} is not compiled by Open Pragmatic Representation 2.0. |
+| `not-in-this-version` | {what} is not compiled by Open Pragmatic Representation 2.1. |
 | `no-field` | {name} names no field the context places in a table{where}. |
 | `no-data-type` | the engine's catalog has no column for {field}. |
 | `type-mismatch` | the context says {field} is {declared}; the engine's catalog says {actual}. |
 | `no-time-dimension` | {statement} does not say which date counts {metric}, and {table} has {count} time columns. |
+| `offset-needs-period` | {metric} compares with an earlier period, and the step has no period to move back. |
+| `offset-grain-finer` | {statement} reports {metric} by {reporting_grain}, and the step asks by {grain}. |
+| `offset-not-whole-grains` | {statement} moves back {n} {unit}, which is not a whole number of {grain}s. |
 | `join-cardinality-unknown` | the join {statement} between {left} and {right} does not say how many rows match on each side. |
 | `fan-out` | reaching {table} from {base} repeats {base}'s rows, so {fn} would count them more than once. |
-| `two-join-paths` | {count} chains of joins reach {table} from {base}; the context does not say which one counts. |
+| `two-join-paths` | {count} chains of joins reach {table} from {base}: {chains}; the context does not say which one counts. |
 | `breakdown-not-reachable` | the breakdown {field} cannot be reached from {base}. |
 | `filter-not-reachable` | the filter on {field} cannot be reached from {base}. |
 | `no-week-start` | a week is asked for and {calendar} has no week_start in force. |
@@ -129,11 +244,13 @@ A step reports its refusals in this order; a conforming compiler reports the sam
 | `no-time-zone` | {field} holds instants and no time zone is given for its days. |
 | `limit-needs-total-order` | a row limit needs an order over every breakdown output ({missing} is not ordered). |
 | `replaced-table` | {table} is replaced by {statement}. |
-| `rule-undecidable` | {statement} limits {table} under a condition this version cannot decide. |
+| `rule-undecidable` | {statement} limits {what} under a condition this version cannot decide. |
+| `inputs-count-different-rows` | {metric}'s {a} and {b} count different rows of {table}: {rule} binds one and not the other. |
 | `needs-approval` | {statement} requires an approval{who} before {table} is read, and no approval step approves this step first. |
 | `two-systems` | the step reads tables of two systems: {systems}. |
 | `no-target` | no engine is named for {system}. |
 | `target-lacks-construct` | {engine} cannot write {what}. |
+| `guard-refused` | the statement written for {target} did not pass the read guard ({why}); nothing was run. |
 | `no-tool-description` | no description of the tool {tool} was given. |
 | `arguments-invalid` | {why} |
 | `no-operation` | no operation {operation} in the description given. |

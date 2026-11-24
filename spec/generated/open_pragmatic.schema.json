@@ -2566,7 +2566,7 @@
      ]
     },
     "reads": {
-     "description": "The statements resolve read for a query step: the definition chosen, joins, statuses, rules, the calendar.",
+     "description": "The statements resolve read for a query step: the definitions chosen, joins and the unique keys their cardinality came from, the unique keys by which a chain of joins not used repeats rows, statuses, the rules applied and their segments' implementations, the rules about fields that hold, the calendar.",
      "items": {
       "type": "string"
      },
@@ -7542,7 +7542,7 @@
   },
   "DraftStep": {
    "additionalProperties": false,
-   "description": "Text a runner writes from earlier query steps' outputs and the context (a message); typed and checked, not compiled.",
+   "description": "Text a runner writes from earlier query steps' outputs, ask steps' answers (from 2.1) and the context (a message); typed and checked, not compiled.",
    "properties": {
     "action": {
      "anyOf": [
@@ -7595,8 +7595,13 @@
      ]
     },
     "from_steps": {
+     "description": "The query steps whose outputs a draft reads, and from 2.1 the ask steps whose answers it reads: each reply as received, who gave it, and the statements written from it, which the runner supplies.",
      "items": {
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       }
+      ]
      },
      "type": "array"
     },
@@ -22420,10 +22425,12 @@
     "limit-needs-total-order",
     "replaced-table",
     "rule-undecidable",
+    "inputs-count-different-rows",
     "two-systems",
     "no-target",
     "not-in-this-version",
     "target-lacks-construct",
+    "guard-refused",
     "no-tool-description",
     "arguments-invalid",
     "no-operation",
@@ -26399,7 +26406,20 @@
     "year_start",
     "week_start",
     "week_pattern",
-    "day_start"
+    "day_start",
+    "environment",
+    "platform",
+    "external_id",
+    "nullable",
+    "version",
+    "side_effect",
+    "null_handling",
+    "schedule",
+    "timeout",
+    "idempotent",
+    "digest",
+    "language",
+    "credential_ref"
    ],
    "title": "StandardAttributeEnum",
    "type": "string"
@@ -31372,5 +31392,5 @@
  ],
  "title": "open_pragmatic",
  "type": "object",
- "version": "2.0.0"
+ "version": "2.1.0"
 }

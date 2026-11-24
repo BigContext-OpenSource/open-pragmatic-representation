@@ -1,13 +1,13 @@
 <!-- serves: F-060 — Write a plan in Open Pragmatic Representation, an open standard that compiles to SQL, tool calls and API calls -->
 # Conformance
 
-Open Pragmatic Representation 2.0. What a document, a checker and a compiler do to conform, and the cases in `tests/` that
+Open Pragmatic Representation 2.1. What a document, a checker and a compiler do to conform, and the cases in `tests/` that
 show it. A conforming implementation passes every case; how it writes SQL or orders its own output is its own.
 
 ## A conforming document
 
 - It validates against `generated/open_pragmatic.schema.json`.
-- Its context, the document without its plan parts, is a BigContext Schema 1.3 document BigContext Schema's checker
+- Its context, the document without its plan parts, is a BigContext Schema 1.5 document BigContext Schema's checker
   accepts.
 - It breaks none of the rules O1 to O14 in `guide.md`.
 
@@ -36,8 +36,9 @@ show it. A conforming implementation passes every case; how it writes SQL or ord
 
 | Folder | Cases |
 |---|---|
-| `tests/check-cases/` | 5 accepted plans (the three examples, a question still open, an action behind an approval); one broken plan per rule O1 to O14 |
-| `tests/cases/` | 12 query steps on the shop: breakdowns through joins, Sunday weeks of a date and of a date-time, a ratio, an exact average, two tables on one breakdown, the last 7 days, a top 3, an `in` filter, a date one join away, and a refusal (`fan-out`) |
+| `tests/check-cases/` | 8 accepted plans (the three examples, a question still open, an action behind an approval, a draft reading an ask step, a proposal stated by the planner, a proposal of the planner that another decided); one broken plan per rule O1 to O14; a 2.0 draft reading an ask step (O3), a draft reading an ask step it does not come after (O4), a plan of a later version (O1), a statement the planner decided (O11) |
+| `tests/cases/` | 53 query steps on the shop. At 2.0: breakdowns through joins, Sunday weeks of a date and of a date-time, a ratio, an exact average, two tables on one breakdown, the last 7 days, a top 3, an `in` filter, a date one join away, and a refusal (`fan-out`). At 2.1, rules on what a metric counts applied as filters: a segment, a range of two dates compared with each order's date and with a refund's day, a segment on a joined table binding both totals of a derived metric, two segments, a field condition, a ratio limited to another metric's rows; and rules not applied: a field rule scoped to another metric, a rule naming another metric, a label rule, a field the step does not read. Joins: one join in two statements beside a join given only as text, a cardinality from a unique key. A definition with `even_if`, and with an earlier version in an extension. Refusals: `filter-not-reachable`, `no-definition`, `rule-undecidable` (four), `inputs-count-different-rows`, `join-cardinality-unknown` (two), `not-in-this-version`. At 2.1, comparisons with an earlier period: net sales by region and month against the month before, with the change, where the first month's earlier month has no orders; by Sunday week against the week before; with a rule on net sales filtering both periods; the change written times 100. Refusals: `offset-needs-period`, `offset-grain-finer`, `offset-not-whole-grains`, `not-in-this-version` (an offset over an offset, an offset in fiscal years). At 2.1, several chains of joins to one table: a chain through a shared table joined on neither table's unique key, beside the path; a one-to-many chain beside the path. Refusals: `two-join-paths` (two chains that keep one row per row; a chain of unknown cardinality beside the path). At 2.1, rules about fields: a `must use` rule on the field the step breaks down by, which holds. Refusals: `replaced-table` (a `must_not use` rule on the field the step breaks down by; on another field of the column a definition reads) |
 | `tests/call-cases/` | a tool call, an API request, an API argument refused, a tool call taking an earlier step's rows |
 
-`opr run-cases tests --engine duckdb --data tests/data`, from the `opr-compiler` package, runs them all.
+Cases at `opr_version` 2.0.0 are read as 2.1 reads them, with the same results. `opr run-cases tests --engine duckdb --data
+tests/data`, from the `opr-compiler` package, runs them all.

@@ -1,7 +1,7 @@
 <!-- serves: F-060 — Write a plan in Open Pragmatic Representation, an open standard that compiles to SQL, tool calls and API calls -->
 # Writing a plan
 
-Open Pragmatic Representation 2.0. The examples are from `examples/02-question-and-approval.yaml`.
+Open Pragmatic Representation 2.1. The examples are from `examples/02-question-and-approval.yaml`.
 
 ## The document
 
@@ -10,7 +10,7 @@ A plan document is a BigContext Schema document (`schema_version`, `source`, `th
 
 | Part | Holds |
 |---|---|
-| `opr_version` | `"2.0.0"` |
+| `opr_version` | `"2.1.0"`; a 2.0 plan is read as 2.1 reads it |
 | `planned_by` | the thing (a person or an agent) that wrote the plan |
 | `request` | what was asked, by whom, when and through what |
 | `obligations` | what must be true when the request is done, each with its checks |
@@ -20,7 +20,9 @@ A plan document is a BigContext Schema document (`schema_version`, `source`, `th
 
 The document without these parts is the plan's context, a BigContext Schema document that BigContext Schema's own
 checker accepts. It holds the statements the plan relies on, copied unchanged from where they were read. The planner
-writes no statement about the business: only its own questions, as `Gap` statements.
+writes its own questions, as `Gap` statements. Any other statement the planner stated is a proposal: it carries a
+`decision_status`, it is in force only as BigContext Schema reads that status, and the planner is never the one who
+decided or ratified it. So a plan may hold a change its planner proposed earlier and a person decided.
 
 ## Request
 
@@ -61,8 +63,12 @@ it takes the place of, whose obligations it then serves.
 | `ApiStep` | as a tool step; the tool is an API operation, its `physical_name` the `operationId` | an HTTP request from the operation's OpenAPI description |
 | `AskStep` | `of_gaps`, `ask_to`, `channel` | a question the runner asks |
 | `ApprovalStep` | `ask_to`, `channel`, `approves`, `grants` | an approval the runner asks for |
-| `DraftStep` | `from_steps`, `draft_outputs` | text the runner writes from query steps' results (a message) |
+| `DraftStep` | `from_steps`, `draft_outputs` | text the runner writes from query steps' results and, from 2.1, ask steps' answers (a message) |
 | `WaitStep` | `until` or `wait_within` | a wait |
+
+A draft step's `from_steps` names query steps and, from 2.1, ask steps. From an ask step it reads the answers: each reply
+as received, who gave it, and the statements written from it, which the runner supplies. Like a query step's outputs, an
+ask step's answers are read only by a step that comes after it.
 
 A query step asks for metrics; it never holds SQL. How each metric is computed, which field a concept is and how
 tables join come from the context. A query step's action is to compute its metrics by its breakdown, and it carries no
@@ -113,17 +119,17 @@ A checker reports each finding with its code, where it is and what is wrong. Eve
 
 | Code | Rule |
 |---|---|
-| O1 | The document fits `generated/open_pragmatic.schema.json`. |
+| O1 | The document fits `generated/open_pragmatic.schema.json`, and its `opr_version` is one the checker reads (up to 2.1). |
 | O2 | BigContext Schema's checker accepts the context. |
-| O3 | Every reference names something of its kind in the document; ids are unique; a query step has no `action`. |
-| O4 | `after` has no cycle; a step reads outputs (arguments, `runs_when` checks on rows, a draft's `from_steps`) only of query and draft steps it comes after, by names they give; a step whose `runs_when` waits on another's state comes after it. |
+| O3 | Every reference names something of its kind in the document; ids are unique; a query step has no `action`; a draft's `from_steps` names query steps, and from 2.1 ask steps. |
+| O4 | `after` has no cycle; a step reads outputs (arguments, `runs_when` checks on rows, a draft's `from_steps`) only of query and draft steps it comes after, by names they give, and a draft reads an ask step only after it; a step whose `runs_when` waits on another's state comes after it. |
 | O5 | Every step serves an obligation; every obligation is served by a step no other step replaces. |
 | O6 | Every step relies on a context element, or follows a procedure step. |
 | O7 | Every obligation has a check; each names a step that serves it, a Gap in the context, or another obligation; `met` checks form no cycle. |
 | O8 | A step that replaces another serves exactly its obligations; no step comes after a replaced one. |
 | O9 | A followed procedure is followed step for step, in order, with each step's action, conditions and times; a performer's step is asked of the performer. |
 | O10 | A step that relies on a Gap no statement answers is that Gap's ask, or comes after one. |
-| O11 | No context statement or procedure other than a Gap is stated, decided or ratified by the planner. |
+| O11 | No context statement or procedure is decided or ratified by the planner. One the planner stated is a Gap, or a statement with a `decision_status`; from 2.1. At 2.0 the planner stated only Gaps. |
 | O12 | Each check has what its kind needs; a row check is on a query step and tests an output it gives. |
 | O13 | A tool, API or draft step a gate in force covers comes after an approval that approves it, asked of the gate's party; an approval comes after what it shows. |
 | O14 | The request has `asked_on`; the plan's `source` has no `as_of`. |

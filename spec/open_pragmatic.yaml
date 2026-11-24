@@ -2,7 +2,7 @@
 id: https://w3id.org/open-pragmatic-representation
 name: open_pragmatic
 title: Open Pragmatic Representation
-version: 2.0.0
+version: 2.1.0
 description: >-
   A request and the plan that fulfils it: what must be true when it is done, the context each step relies on (BigContext
   Schema statements, unchanged), and the steps, typed so a compiler turns query, tool and API steps into SQL, MCP tool
@@ -93,7 +93,7 @@ classes:
 
   DraftStep:
     is_a: PlanStep
-    description: Text a runner writes from earlier query steps' outputs and the context (a message); typed and checked, not compiled.
+    description: Text a runner writes from earlier query steps' outputs, ask steps' answers (from 2.1) and the context (a message); typed and checked, not compiled.
     slots: [from_steps, draft_outputs]
     slot_usage:
       from_steps: {required: true}
@@ -172,7 +172,7 @@ slots:
   of_gap: {range: Gap}
   of_gaps: {range: Gap, multivalued: true, description: "The Gaps an ask is to answer; none when it asks a performer to do a procedure step it follows."}
   of_obligation: {range: Obligation}
-  from_steps: {range: QueryStep, multivalued: true}
+  from_steps: {any_of: [{range: QueryStep}, {range: AskStep}], multivalued: true, description: "The query steps whose outputs a draft reads, and from 2.1 the ask steps whose answers it reads: each reply as received, who gave it, and the statements written from it, which the runner supplies."}
   draft_outputs: {multivalued: true, description: "The names of the texts a draft step gives, each a string."}
   output: {description: "An output of a query step, by name."}
   check_comparator: {range: ComparatorEnum}
@@ -218,7 +218,7 @@ slots:
   words: {}
   digest: {}
   refused: {range: Refusal, inlined: true}
-  reads: {range: Element, multivalued: true, description: "The statements resolve read for a query step: the definition chosen, joins, statuses, rules, the calendar."}
+  reads: {range: Element, multivalued: true, description: "The statements resolve read for a query step: the definitions chosen, joins and the unique keys their cardinality came from, the unique keys by which a chain of joins not used repeats rows, statuses, the rules applied and their segments' implementations, the rules about fields that hold, the calendar."}
   tables: {range: Thing, multivalued: true, description: "The tables a query step's statement reads."}
   code: {range: RefusalCodeEnum}
   refers_to: {multivalued: true, description: "Ids of the elements, steps or obligations the refusal names."}
@@ -253,10 +253,12 @@ enums:
       limit-needs-total-order: {}
       replaced-table: {}
       rule-undecidable: {}
+      inputs-count-different-rows: {}
       two-systems: {}
       no-target: {}
       not-in-this-version: {}
       target-lacks-construct: {}
+      guard-refused: {}
       no-tool-description: {}
       arguments-invalid: {}
       no-operation: {}

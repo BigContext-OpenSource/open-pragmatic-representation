@@ -1,5 +1,44 @@
 # Changelog
 
+## 2.1.0
+
+A 2.0 plan is read as 2.1 reads it; what 2.0 refused or dropped is compiled or refused by name.
+
+- Rules on what a metric counts (`compile.md`): a row rule names segments, each defined by one `ImplementedBy` with
+  `filters`, and conditions; it is a filter on each total under a metric its `scope` or `to` names, and refused
+  `rule-undecidable` when any part of it cannot run. A rule this version does not apply is a finding, `rule-not-applied`.
+- Rules about fields (`compile.md`): a step reads a field in a total's expression, a filter, an applied rule, the
+  breakdown, the time column and a join's key, and a field is its column in the engine's catalog. A `must_not` rule with
+  `use`, `select`, `join` or `include` refuses a step that reads its field in any of these ways. A rule about fields
+  that the statement satisfies is a finding, `rule-holds`, and is among the statements read; a `must` rule naming a
+  metric of the step whose field is not read for it is `rule-not-applied`.
+- A condition can compare two fields (`compare_to`): two of one class or two numbers, a date with a date-time's day.
+- A definition whose `scope` names a metric counts only that metric's rows. A ratio or derived metric whose totals over one
+  table carry different rules is refused `inputs-count-different-rows`.
+- Comparisons with an earlier period (`compile.md`): an earlier-period metric is its one input metric over the step's
+  period moved back by a whole number of days, weeks, months, quarters or years (a value with `value_role: offset`), at
+  the step's time breakdown, with the same rules on both periods; a change over the two is compiled as its expression is
+  written. A `reporting_grain` limits the step's time grain. New refusals `offset-needs-period`, `offset-grain-finer`
+  and `offset-not-whole-grains`.
+- Joins: statements with the same tables and key pairs are one join; a missing cardinality comes from the unique key the
+  key pairs are; a join given only as text is never a second path.
+- Several chains of joins to one table (`compile.md`): a chain with a hop that repeats rows is not counted beside a chain
+  with none, and is named in a finding, `join-chain-not-used`. A join with no cardinality has a many side where that
+  side's table has unique keys and none is within the join's fields. `two-join-paths` names each chain's joins.
+- `even_if` and `especially_when` are tolerated on every statement; a filter given only as text is refused.
+- Totals limited to the same metric count the same rows, whichever statement's `scope` names it.
+- `dedup` is tolerated on a `JoinsTo`: totals are made before any join, and a join that repeats a totalled table's
+  rows is refused `fan-out`.
+- A name part that is not a valid unquoted identifier is written quoted; a statement the read guard rejects is refused
+  `guard-refused`.
+- A draft step reads ask steps' answers (`from_steps`); the checker reports a plan of a later version (O1).
+- The schema imports BigContext Schema 1.5.0 (2.0 imported 1.3.0): a context may use what 1.4 and 1.5 added, such as
+  the standard attributes `schedule`, `version` and `environment`. The examples and the cases name 1.5.0.
+- O11: a statement the planner stated is accepted when it carries a `decision_status` (a proposal, in force only once
+  decided), and refused when the planner is who decided or ratified it. 2.0 refused every statement the planner stated
+  but a Gap, which refused the plans of an agent whose earlier proposal a person had decided.
+- The conformance kit: 26 check cases, 53 query cases (`stores` gains `lease_start` and `lease_end`), 4 call cases.
+
 ## 2.0.0
 
 The first published version of Open Pragmatic Representation.
