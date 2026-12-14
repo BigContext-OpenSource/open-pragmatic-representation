@@ -1,0 +1,6 @@
+
+# environment files hold keys and settings of one machine: never committed (a template ends .example)
+.env
+*.env
+.env.*
+!.env.example
