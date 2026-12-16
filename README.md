@@ -13,8 +13,8 @@ and decides nothing about the business.
 
 | Path | What |
 |---|---|
-| `spec/open_pragmatic.yaml` | the LinkML schema, importing BigContext Schema 1.5.0 |
-| `spec/vendor/bigcontext-schema/` | BigContext Schema at tag `v1.5.0`, the version imported |
+| `spec/open_pragmatic.yaml` | the LinkML schema, importing BigContext Schema 1.6.0 |
+| `spec/vendor/bigcontext-schema/` | BigContext Schema at tag `v1.6.0`, the version imported |
 | `spec/importmap.json` | where the import resolves |
 | `spec/generated/open_pragmatic.schema.json` | the JSON Schema generated from the LinkML schema |
 | `spec/guide.md` | how to write each part of a plan, and the rules a checker applies |

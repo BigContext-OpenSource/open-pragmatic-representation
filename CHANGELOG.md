@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The schema imports BigContext Schema 1.6.0 (2.1 imported 1.5.0): a context may describe a system's connection,
+  with the standard attributes `system_role`, `connection_type`, `auth_method`, `secret_store` and `credential_env`
+  and HasProperty's `setting`. The examples and the cases still name 1.5.0, which stays valid.
+
 ## 2.1.0
 
 A 2.0 plan is read as 2.1 reads it; what 2.0 refused or dropped is compiled or refused by name.
