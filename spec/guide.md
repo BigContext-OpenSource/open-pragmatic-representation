@@ -1,7 +1,7 @@
 <!-- serves: F-060 — Write a plan in Open Pragmatic Representation, an open standard that compiles to SQL, tool calls and API calls -->
 # Writing a plan
 
-Open Pragmatic Representation 2.1. The examples are from `examples/02-question-and-approval.yaml`.
+Open Pragmatic Representation 2.2. The examples are from `examples/02-question-and-approval.yaml`.
 
 ## The document
 
@@ -10,7 +10,7 @@ A plan document is a BigContext Schema document (`schema_version`, `source`, `th
 
 | Part | Holds |
 |---|---|
-| `opr_version` | `"2.1.0"`; a 2.0 plan is read as 2.1 reads it |
+| `opr_version` | `"2.2.0"`; a 2.0 or 2.1 plan is read as 2.2 reads it |
 | `planned_by` | the thing (a person or an agent) that wrote the plan |
 | `request` | what was asked, by whom, when and through what |
 | `obligations` | what must be true when the request is done, each with its checks |
@@ -58,7 +58,7 @@ it takes the place of, whose obligations it then serves.
 
 | `step_type` | Says | A compiler or runner makes of it |
 |---|---|---|
-| `QueryStep` | `metrics`, `breakdown`, `time_breakdown`, `filters`, `period`, `order_by`, `row_limit`, `output_names` | SQL for one engine, from the context's definitions |
+| `QueryStep` | `metrics`, `breakdown`, `time_breakdown`, `time_dimension` (from 2.2), `filters`, `period`, `order_by`, `row_limit`, `output_names` | SQL for one engine, from the context's definitions |
 | `ToolStep` | `tool`, `server`, `arguments`, `action` | an MCP `tools/call` request |
 | `ApiStep` | as a tool step; the tool is an API operation, its `physical_name` the `operationId` | an HTTP request from the operation's OpenAPI description |
 | `AskStep` | `of_gaps`, `ask_to`, `channel` | a question the runner asks |
@@ -73,6 +73,28 @@ ask step's answers are read only by a step that comes after it.
 A query step asks for metrics; it never holds SQL. How each metric is computed, which field a concept is and how
 tables join come from the context. A query step's action is to compute its metrics by its breakdown, and it carries no
 `action` of its own. A tool or API step carries the BigContext Schema `action` it performs (verb, objects, `to`, `by`).
+
+### The date of a query step
+
+A step's `period` and `time_breakdown` are read on one date for each metric. A definition that names its
+`time_dimension` decides it: a field of the metric's table, or of a table joined to it. For a definition that names
+none, the metric's table decides it when it has one date (one column a `Contains` marks with the `data_role`
+`time_dimension`). Where the definition names none and its table has several dates, the step names the date, from 2.2
+(`tests/cases/55-order-volume-by-the-date-the-step-names`):
+
+```yaml
+- {id: p.1, step_type: QueryStep, serves: [o.1], relies_on: [s.153, s.151, s.13], metrics: [c.order_volume],
+   period: {start: "2026-10-01", end: "2026-10-31"}, breakdown: [c.region], order_by: [{output: region}],
+   time_dimension: [t.shop.orders.shipped_on]}
+```
+
+`time_dimension` is a list, with one entry for each table whose totals need one. An entry is a field of that table
+that the table marks as a date, or a concept the context implements by such a field. One concept may be a column of
+each of two tables. An entry is the date of every total counted over its table. A step is refused when it names
+another date than a definition's, or a field its table does not mark as a date. An entry for a table none of the
+step's metrics is counted over is reported with the compiled step and changes nothing. A plan before 2.2 does not
+carry the key; null and an empty list are not the key. `compile.md` gives the order in which a total's date is found,
+and what is refused.
 
 ### Outputs
 
@@ -119,9 +141,9 @@ A checker reports each finding with its code, where it is and what is wrong. Eve
 
 | Code | Rule |
 |---|---|
-| O1 | The document fits `generated/open_pragmatic.schema.json`, and its `opr_version` is one the checker reads (up to 2.1). |
+| O1 | The document fits `generated/open_pragmatic.schema.json`, and its `opr_version` is one the checker reads (up to 2.2); a query step carries `time_dimension` (a list with an entry) only from 2.2. |
 | O2 | BigContext Schema's checker accepts the context. |
-| O3 | Every reference names something of its kind in the document; ids are unique; a query step has no `action`; a draft's `from_steps` names query steps, and from 2.1 ask steps. |
+| O3 | Every reference names something of its kind in the document; ids are unique; a query step has no `action`; a draft's `from_steps` names query steps, and from 2.1 ask steps; each entry of a query step's `time_dimension` is a field of the context, or a concept of it other than a metric. |
 | O4 | `after` has no cycle; a step reads outputs (arguments, `runs_when` checks on rows, a draft's `from_steps`) only of query and draft steps it comes after, by names they give, and a draft reads an ask step only after it; a step whose `runs_when` waits on another's state comes after it. |
 | O5 | Every step serves an obligation; every obligation is served by a step no other step replaces. |
 | O6 | Every step relies on a context element, or follows a procedure step. |

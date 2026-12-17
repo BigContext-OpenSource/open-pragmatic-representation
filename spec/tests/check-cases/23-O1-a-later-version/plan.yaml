@@ -133,7 +133,7 @@ statements:
     - value: cancelled
   stated_by:
   - t.lena
-opr_version: 2.2.0
+opr_version: 2.3.0
 planned_by: t.planner
 request:
   id: r.1

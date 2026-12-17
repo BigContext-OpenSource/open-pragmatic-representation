@@ -38,6 +38,27 @@
   },
   {
    "schema": "shop",
+   "table": "orders",
+   "column": "paid_on",
+   "data_type": "DATE",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "orders",
+   "column": "shipped_on",
+   "data_type": "DATE",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "orders",
+   "column": "ordered_week",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
    "table": "order_lines",
    "column": "line_id",
    "data_type": "BIGINT",
@@ -105,6 +126,13 @@
    "column": "amount",
    "data_type": "DOUBLE",
    "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "refunds",
+   "column": "approved_on",
+   "data_type": "DATE",
+   "numeric_scale": null
   },
   {
    "schema": "shop",

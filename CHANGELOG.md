@@ -5,6 +5,39 @@
 - The schema imports BigContext Schema 1.6.0 (2.1 imported 1.5.0): a context may describe a system's connection,
   with the standard attributes `system_role`, `connection_type`, `auth_method`, `secret_store` and `credential_env`
   and HasProperty's `setting`. The examples and the cases still name 1.5.0, which stays valid.
+- Version 2.2.0, not yet released. A 2.0 or 2.1 plan is read as 2.2 reads it.
+- A query step names its dates (`time_dimension`, a list of fields or concepts; `compile.md`, "The date of a total").
+  A total is read on its definition's `time_dimension`; else on the step's entry that is one of its base table's dates;
+  else on the base table's one date; else the step is refused `no-time-dimension`, as before. No refusal code is new.
+- An entry belongs to a table through a field of that table. An entry that belongs to a total's base table is the date
+  that total is read on, or the step is refused `not-in-this-version`: as two time columns beside another date of the
+  table, and by name when the table does not mark it as a date. An entry for a table none of the step's totals is
+  counted over is a finding, `time-dimension-not-used`: one metric of a step compiles alone beside the dates the step
+  names for its other metrics' tables.
+- A table's dates are counted by column, where 2.1 counted the marking statements. A date concept has a column on a
+  table only through an `ImplementedBy` whose object is a field of that table. Changed for every plan:
+  - a column two `Contains` statements mark, or one marked by its field and by a concept that is that field, is one
+    date, so it is the table's one date (2.1 refused `no-time-dimension`);
+  - a table's one date that is a concept is read through its `ImplementedBy` on that table, and with none it is refused
+    `no-time-dimension`, whose words then say that a date is a concept with no column.
+- A table has one date in each period of a step, as in 2.1: a total of an earlier period is dated apart from the
+  step's own period. `compile.md` now says so.
+- Two tables whose time columns are instants are each read in their own zone. A 2.1 compiler that kept one zone for a
+  statement read both in one of the two.
+- The statements a step reads, and so its digest, are the same for every 2.0 or 2.1 step that compiled, but one with
+  instants in two zones. The `Contains` that marks a table's one date is not among them. For a date the step names, the
+  marking `Contains` statements, and the `ImplementedBy` that gives a concept its field, are.
+- What a step compiled to holds each total's date (`dates`, class `TotalDate`): the metric, the table, the field, the
+  rule (`definition`, `step`, `table`), the marking statements, the step's metrics it is computed for, and an earlier
+  period's offset. It is outside the digest.
+- A time column is a date, a civil date-time or an instant; a number or a text marked as a date is refused
+  `target-lacks-construct` (`compile.md`).
+- The checker: a query step carries `time_dimension` from 2.2 (O1 on an earlier plan; absent, null and an empty list
+  are no key), and each entry is a field or a concept other than a metric (O3). The words of `not-in-this-version` name
+  2.2.
+- The conformance kit: 33 check cases (the later version of case 23 is 2.3.0), 72 query cases. `orders` gains `paid_on`,
+  `shipped_on` and `ordered_week`, and `refunds` gains `approved_on`; no other value of the shop changes. Only the
+  nineteen 2.2 cases describe the new columns.
 
 ## 2.1.0
 
