@@ -2,7 +2,7 @@
 id: https://w3id.org/open-pragmatic-representation
 name: open_pragmatic
 title: Open Pragmatic Representation
-version: 2.1.0
+version: 2.2.0
 description: >-
   A request and the plan that fulfils it: what must be true when it is done, the context each step relies on (BigContext
   Schema statements, unchanged), and the steps, typed so a compiler turns query, tool and API steps into SQL, MCP tool
@@ -60,9 +60,10 @@ classes:
   QueryStep:
     is_a: PlanStep
     description: A query compiled to SQL from the context's definitions.
-    slots: [metrics, breakdown, time_breakdown, filters, period, order_by, row_limit, output_names]
+    slots: [metrics, breakdown, time_breakdown, time_dimension, filters, period, order_by, row_limit, output_names]
     slot_usage:
       metrics: {required: true}
+      time_dimension: {range: Element, multivalued: true, description: "From 2.2: the dates the step's period and time breakdown are read on, each a field or a concept. One is the date of the totals counted over a table that holds it as one of its dates, where their definition names none."}
 
   ToolStep:
     is_a: PlanStep
@@ -138,7 +139,8 @@ classes:
 
   Compiled:
     description: What one step compiled to for one target, or why it was refused.
-    slots: [of_step, target, profile, compiler, server, sql, parameters, request_body, schema_digest, words, digest, refused, reads, tables]
+    slots: [of_step, target, profile, compiler, server, sql, parameters, request_body, schema_digest, words, digest, refused, reads, tables,
+            dates]
     slot_usage:
       of_step: {required: true}
       target: {required: true}
@@ -146,6 +148,17 @@ classes:
       - slot_conditions: {sql: {required: true}}
       - slot_conditions: {request_body: {required: true}}
       - slot_conditions: {refused: {required: true}}
+
+  TotalDate:
+    description: From 2.2, the date one total of a query step is read on, and the rule that gave it.
+    attributes:
+      metric: {range: Concept, required: true, description: "The metric the total is of."}
+      table: {range: Thing, required: true, description: "The total's base table."}
+      field: {range: Thing, required: true, description: "The field the total's period and time breakdown are read on."}
+      rule: {range: DateRuleEnum, required: true}
+      marked_by: {range: Element, multivalued: true, description: "Under the rules step and table, the Contains statements that mark the date on the table."}
+      step_metrics: {range: Concept, multivalued: true, description: "The metrics of the step the total is computed for: a part of a ratio names the ratio."}
+      offset: {range: Value, inlined: true, description: "For a total of an earlier period, the offset its metric's definition gives."}
 
   Refusal:
     slots: [code, words, refers_to]
@@ -218,8 +231,9 @@ slots:
   words: {}
   digest: {}
   refused: {range: Refusal, inlined: true}
-  reads: {range: Element, multivalued: true, description: "The statements resolve read for a query step: the definitions chosen, joins and the unique keys their cardinality came from, the unique keys by which a chain of joins not used repeats rows, statuses, the rules applied and their segments' implementations, the rules about fields that hold, the calendar."}
+  reads: {range: Element, multivalued: true, description: "The statements resolve read for a query step: the definitions chosen, joins and the unique keys their cardinality came from, the unique keys by which a chain of joins not used repeats rows, statuses, the rules applied and their segments' implementations, the rules about fields that hold, the calendar, and for a date the step names, the Contains statements that mark it on the table and the ImplementedBy that gives a concept its field."}
   tables: {range: Thing, multivalued: true, description: "The tables a query step's statement reads."}
+  dates: {range: TotalDate, multivalued: true, inlined_as_list: true, description: "From 2.2, for a query step with a period or a time breakdown: each total's date and the rule that gave it. Outside the digest."}
   code: {range: RefusalCodeEnum}
   refers_to: {multivalued: true, description: "Ids of the elements, steps or obligations the refusal names."}
 
@@ -230,6 +244,11 @@ enums:
     permissible_values: {postgres: {}, bigquery: {}, snowflake: {}, databricks: {}, duckdb: {}, mcp: {}, http: {}}
   NullsEnum:
     permissible_values: {first: {}, last: {}}
+  DateRuleEnum:
+    permissible_values:
+      definition: {description: "The definition's time_dimension."}
+      step: {description: "The entry of the step's time_dimension that is one of the base table's dates."}
+      table: {description: "The base table's one date."}
   RefusalCodeEnum:
     permissible_values:
       no-definition: {}

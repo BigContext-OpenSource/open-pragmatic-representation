@@ -2540,6 +2540,16 @@
       "null"
      ]
     },
+    "dates": {
+     "description": "From 2.2, for a query step with a period or a time breakdown: each total's date and the rule that gave it. Outside the digest.",
+     "items": {
+      "$ref": "#/$defs/TotalDate"
+     },
+     "type": [
+      "array",
+      "null"
+     ]
+    },
     "digest": {
      "type": [
       "string",
@@ -2566,7 +2576,7 @@
      ]
     },
     "reads": {
-     "description": "The statements resolve read for a query step: the definitions chosen, joins and the unique keys their cardinality came from, the unique keys by which a chain of joins not used repeats rows, statuses, the rules applied and their segments' implementations, the rules about fields that hold, the calendar.",
+     "description": "The statements resolve read for a query step: the definitions chosen, joins and the unique keys their cardinality came from, the unique keys by which a chain of joins not used repeats rows, statuses, the rules applied and their segments' implementations, the rules about fields that hold, the calendar, and for a date the step names, the Contains statements that mark it on the table and the ImplementedBy that gives a concept its field.",
      "items": {
       "type": "string"
      },
@@ -5953,6 +5963,16 @@
     "identifier"
    ],
    "title": "DatatypeEnum",
+   "type": "string"
+  },
+  "DateRuleEnum": {
+   "description": "",
+   "enum": [
+    "definition",
+    "step",
+    "table"
+   ],
+   "title": "DateRuleEnum",
    "type": "string"
   },
   "DecisionStatusEnum": {
@@ -21787,6 +21807,16 @@
       }
      ]
     },
+    "time_dimension": {
+     "description": "From 2.2: the dates the step's period and time breakdown are read on, each a field or a concept. One is the date of the totals counted over a table that holds it as one of its dates, where their definition names none.",
+     "items": {
+      "type": "string"
+     },
+     "type": [
+      "array",
+      "null"
+     ]
+    },
     "unless": {
      "description": "Exceptions; any one is enough to set the statement aside.",
      "items": {
@@ -28595,6 +28625,66 @@
    "title": "ToolStep",
    "type": "object"
   },
+  "TotalDate": {
+   "additionalProperties": false,
+   "description": "From 2.2, the date one total of a query step is read on, and the rule that gave it.",
+   "properties": {
+    "field": {
+     "description": "The field the total's period and time breakdown are read on.",
+     "type": "string"
+    },
+    "marked_by": {
+     "description": "Under the rules step and table, the Contains statements that mark the date on the table.",
+     "items": {
+      "type": "string"
+     },
+     "type": [
+      "array",
+      "null"
+     ]
+    },
+    "metric": {
+     "description": "The metric the total is of.",
+     "type": "string"
+    },
+    "offset": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Value"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "For a total of an earlier period, the offset its metric's definition gives."
+    },
+    "rule": {
+     "$ref": "#/$defs/DateRuleEnum"
+    },
+    "step_metrics": {
+     "description": "The metrics of the step the total is computed for: a part of a ratio names the ratio.",
+     "items": {
+      "type": "string"
+     },
+     "type": [
+      "array",
+      "null"
+     ]
+    },
+    "table": {
+     "description": "The total's base table.",
+     "type": "string"
+    }
+   },
+   "required": [
+    "metric",
+    "table",
+    "field",
+    "rule"
+   ],
+   "title": "TotalDate",
+   "type": "object"
+  },
   "Transition": {
    "additionalProperties": false,
    "description": "Something moves from one state to another, when something happens (one edge of a lifecycle).",
@@ -31404,5 +31494,5 @@
  ],
  "title": "open_pragmatic",
  "type": "object",
- "version": "2.1.0"
+ "version": "2.2.0"
 }

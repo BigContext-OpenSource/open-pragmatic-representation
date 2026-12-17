@@ -1,9 +1,11 @@
 <!-- serves: F-060 — Write a plan in Open Pragmatic Representation, an open standard that compiles to SQL, tool calls and API calls -->
 # Compiling a query step
 
-Open Pragmatic Representation 2.1. A compiler turns a query step into one SQL statement for one engine, from the plan's
+Open Pragmatic Representation 2.2. A compiler turns a query step into one SQL statement for one engine, from the plan's
 context and the engine's catalog, or refuses it with a code from the list below. It chooses nothing the context leaves
-open. A plan of a later version is refused `not-in-this-version`; a 2.0 plan is compiled as 2.1 reads it.
+open. A plan of a later version is refused `not-in-this-version`; a 2.0 or 2.1 plan is compiled as 2.2 reads it. A query
+step's `time_dimension` is read from 2.2: a step of an earlier plan that carries it is refused `not-in-this-version`.
+A step whose `time_dimension` is absent, null or an empty list does not carry it.
 
 ## What the compiler reads
 
@@ -19,6 +21,11 @@ open. A plan of a later version is refused `not-in-this-version`; a 2.0 plan is 
   and a time dimension may be a concept, read through its one `ImplementedBy` (several: the one marked primary).
 - **Which table a field belongs to**: a `Contains`, else an `IdentifiedBy` member, else a `JoinsTo` key pair, else the
   table whose id the field's id begins with.
+- **A table's dates**: the columns its `Contains` statements in force mark with the `data_role` `time_dimension`, and
+  each concept so marked that has no column on the table. A mark names a field or a concept. A concept's column on a
+  table is the object of its one `ImplementedBy` in force whose object is a field of that table (several on that table:
+  the one marked primary). An `ImplementedBy` to a field of another table gives the table no column. Dates are counted
+  by column: a column two statements mark, or one marked by its field and by a concept that is that field, is one date.
 - **Types come from the engine's catalog** (`information_schema.columns`), each name matched as the engine matches it:
   unquoted names folded (PostgreSQL lower case, Snowflake upper case; DuckDB, BigQuery and Databricks without regard to
   case), quoted names exactly. A `HasProperty data_type` in the context is checked against the catalog.
@@ -82,10 +89,43 @@ On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` 
   leaves its chain counted. When every chain repeats rows, all are counted.
 - **Several tables**: each table's metrics are totalled over its own rows, grouped by the breakdown; a spine of every
   breakdown key with a row in any of them is joined to each, a null key matching a null key.
+- **The date of a total**: the field its period and time breakdown are read on. It is found for the total's own base
+  table, in this order: (1) its definition's `time_dimension`, which may be a field of a joined table; (2) the entry of
+  the step's `time_dimension` that is one of the base table's dates; (3) the base table's one date, when it has exactly
+  one and that date has a column. With none of these the step is refused `no-time-dimension`: the words give the number
+  of the table's dates, and how many of them are concepts with no column. A step with no period and no time breakdown
+  reads no date.
+  - An entry of the step's `time_dimension` is a field, or a concept other than a metric; any other id is refused
+    `no-field`. An entry belongs to a base table through a field of that table: a field of the table; or a concept the
+    table marks as a date, or one implemented by a field of the table, by its column there. One concept implemented on
+    two tables is each table's own column. A concept that belongs to a table and has no one column there is refused
+    `no-field`.
+  - An entry that belongs to a total's base table is the date that total is read on, or the step is refused
+    `not-in-this-version`. It is refused as two time columns when the entry is another date of the table: the total's
+    definition names another date, or the step names two dates of the table. It is refused by the entry's name when the
+    table does not mark the entry as a date. A date the step names for a table is never left out for that table.
+  - An entry that belongs to no base table of the step's totals is a finding, `time-dimension-not-used`, and the step
+    compiles. So one metric of a step compiles alone, beside the dates the step names for its other metrics' tables.
+  - A table has one date in each period of a step. The periods are the step's own, and each earlier period an
+    earlier-period metric moves it back by. Two totals over one table in one period on two dates are refused
+    `not-in-this-version` (two time columns), whichever rules gave the dates. A total of an earlier period is dated
+    apart from the totals of the step's own period: where the two definitions name two dates of the table, each period
+    is read on its own. A date the step names belongs to its table in every period.
+  - The statements read. Under rule 1: the definition, and the `ImplementedBy` of a concept it names. Under rule 2: the
+    `Contains` statements that mark the date on the table, and each `ImplementedBy` that gives the entry, or a concept
+    so marked, its field. Under rule 3: only such an `ImplementedBy`; the `Contains` of a table's one date is not among
+    the statements read, so a 2.0 or 2.1 step keeps its digest. An entry no total is read on adds no statement.
+  - A compiler reports each total's date (`dates`): its metric, its table, the field, the rule that gave it
+    (`definition`, `step` or `table`), under rules 2 and 3 the `Contains` statements that mark it (`marked_by`), the
+    metrics of the step the total is computed for, and the offset of a total of an earlier period. It is outside the
+    digest.
+  - A time column is a date, a civil date-time or an instant in the engine's catalog. A number or a text marked as a
+    date is refused `target-lacks-construct`, whichever rule found it.
+  - A `time_dimension` that is not a list of ids is refused `not-in-this-version`, with one refusal.
 - **Period**: `start` and `end`, from the first day to the last; `last` n grains, the current one included as far as it
   has gone, the request's day among them; `previous` n whole grains before the current one. A week starts on the
   calendar's `week_start` (Monday or Sunday). The day of a civil date-time is as written; of an instant, in the
-  calendar's `time_zone`, else the field's, else its table's.
+  calendar's `time_zone`, else the field's, else its table's. Each table's time column is read in its own zone.
 - **Filters**: a null passes no comparison but `is_null`. A filter given only as text is refused `not-in-this-version`.
 - **Two fields compared** (`compare_to`, with `equal`, `not_equal`, `more_than`, `at_least`, `less_than` or `at_most`):
   two fields of one class, or two numbers, compare as they are; a date with a civil date-time compares with the
@@ -229,11 +269,11 @@ A step reports its refusals in this order; a conforming compiler reports the sam
 | `no-aggregation` | {statement} does not say how {metric} adds up (sum, count, average...). |
 | `no-base` | {statement} does not say which table {metric} is counted over. |
 | `expression-not-sql` | {statement}'s expression for {metric} is not one SQL expression over columns: {why} |
-| `not-in-this-version` | {what} is not compiled by Open Pragmatic Representation 2.1. |
+| `not-in-this-version` | {what} is not compiled by Open Pragmatic Representation 2.2. |
 | `no-field` | {name} names no field the context places in a table{where}. |
 | `no-data-type` | the engine's catalog has no column for {field}. |
 | `type-mismatch` | the context says {field} is {declared}; the engine's catalog says {actual}. |
-| `no-time-dimension` | {statement} does not say which date counts {metric}, and {table} has {count} time columns. |
+| `no-time-dimension` | {statement} does not say which date counts {metric}, and {table} has {count} time columns{without}. |
 | `offset-needs-period` | {metric} compares with an earlier period, and the step has no period to move back. |
 | `offset-grain-finer` | {statement} reports {metric} by {reporting_grain}, and the step asks by {grain}. |
 | `offset-not-whole-grains` | {statement} moves back {n} {unit}, which is not a whole number of {grain}s. |
