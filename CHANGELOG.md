@@ -5,6 +5,10 @@
 - The schema imports BigContext Schema 1.6.0 (2.1 imported 1.5.0): a context may describe a system's connection,
   with the standard attributes `system_role`, `connection_type`, `auth_method`, `secret_store` and `credential_env`
   and HasProperty's `setting`. The examples and the cases still name 1.5.0, which stays valid.
+- A ratio's or a derived metric's totals over one table count the same rows when their row rules leave the same rows
+  out, whichever statements say so (`compile.md`): 2.1 refused two rules of the same segments and conditions, one on
+  each input, as `inputs-count-different-rows`. A rule only one input has, and two rules that leave out different rows,
+  are refused as before.
 
 ## 2.1.0
 

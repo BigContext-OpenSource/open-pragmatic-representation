@@ -177,9 +177,12 @@ On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` 
   over a table the named metric does not count, the rules bound to it. Such a total is kept apart from an unscoped use of
   the same input. A named metric that counts one table in two ways is refused `not-in-this-version`; one with no
   definition, `no-definition`.
-- **A ratio or a derived metric** whose totals over one table carry different rules, or are limited to different
-  metrics, is refused `inputs-count-different-rows`; totals limited to the same metric count the same rows, whichever
-  statement names it.
+- **A ratio or a derived metric** whose totals over one table are limited to different rows is refused
+  `inputs-count-different-rows`. Two totals are limited to the same rows when they are limited to the same metrics,
+  whichever statement names each, and their row rules leave the same rows out: the same segments and conditions,
+  whichever statements they stand in. So a rule on each input that leaves out the same segment is one limit. A segment
+  among a rule's `objects` and the same condition under `when` are two conditions. The values of `in` and `not_in` are
+  compared as a set, and the values of every other comparator in the order written.
 
 ## What each engine writes
 
