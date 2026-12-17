@@ -9,6 +9,10 @@
   out, whichever statements say so (`compile.md`): 2.1 refused two rules of the same segments and conditions, one on
   each input, as `inputs-count-different-rows`. A rule only one input has, and two rules that leave out different rows,
   are refused as before.
+- A filter that gives more values than its comparator takes is refused `not-in-this-version`, wherever it is read: on a
+  step, in a definition, in a rule's condition or in a segment (`compile.md`, Filters; case 73). `equal`, `not_equal`,
+  `more_than`, `at_least`, `less_than` and `at_most` take one value, `in` and `not_in` one or more, `is_null` and
+  `is_not_null` none. The standard did not say what such a filter means.
 - Version 2.2.0, not yet released. A 2.0 or 2.1 plan is read as 2.2 reads it.
 - A query step names its dates (`time_dimension`, a list of fields or concepts; `compile.md`, "The date of a total").
   A total is read on its definition's `time_dimension`; else on the step's entry that is one of its base table's dates;

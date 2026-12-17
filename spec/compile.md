@@ -127,6 +127,9 @@ On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` 
   calendar's `week_start` (Monday or Sunday). The day of a civil date-time is as written; of an instant, in the
   calendar's `time_zone`, else the field's, else its table's. Each table's time column is read in its own zone.
 - **Filters**: a null passes no comparison but `is_null`. A filter given only as text is refused `not-in-this-version`.
+  `equal`, `not_equal`, `more_than`, `at_least`, `less_than` and `at_most` take one value, `in` and `not_in` one or
+  more, `is_null` and `is_not_null` none. A filter that gives more values than its comparator takes is refused
+  `not-in-this-version`, wherever it is read: on a step, in a definition, in a rule's condition or in a segment.
 - **Two fields compared** (`compare_to`, with `equal`, `not_equal`, `more_than`, `at_least`, `less_than` or `at_most`):
   two fields of one class, or two numbers, compare as they are; a date with a civil date-time compares with the
   date-time's day; a date with an instant, with the instant's day in its time zone (the field's, else its table's), else
