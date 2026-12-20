@@ -136,6 +136,41 @@
   },
   {
    "schema": "shop",
+   "table": "retail_calendar",
+   "column": "day",
+   "data_type": "DATE",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "retail_calendar",
+   "column": "fiscal_year",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "retail_calendar",
+   "column": "fiscal_quarter",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "retail_calendar",
+   "column": "fiscal_month",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
+   "table": "retail_calendar",
+   "column": "fiscal_week",
+   "data_type": "BIGINT",
+   "numeric_scale": 0
+  },
+  {
+   "schema": "shop",
    "table": "stores",
    "column": "store_id",
    "data_type": "BIGINT",
@@ -159,6 +194,20 @@
    "schema": "shop",
    "table": "stores",
    "column": "lease_end",
+   "data_type": "DATE",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "today",
+   "column": "today",
+   "data_type": "DATE",
+   "numeric_scale": null
+  },
+  {
+   "schema": "shop",
+   "table": "today",
+   "column": "day_past_the_calendar",
    "data_type": "DATE",
    "numeric_scale": null
   }

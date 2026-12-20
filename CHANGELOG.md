@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Version 2.3.0, not yet released. A 2.0, 2.1 or 2.2 plan is read as 2.3 reads it.
+- A period counted from today (`last`, `previous`) is computed by the statement itself, from the data platform's
+  current date in UTC, or from the current-date field of a table that implements the step's calendar
+  (`data_role: current_date`, BigContext Schema 1.7). `asked_on` is the day the context is read on; periods no longer
+  count from it. The statement holds no day, so its text and digest do not change from day to day.
+- A calendar a table implements: its day field, one field per grain (`time_grain` year, quarter, month, week; the year
+  required) and its current-date field. Its years and months (`2026`, `2026-03`) and `last`/`previous` in its grains
+  are counted on its whole grains; a time breakdown by its grain keys each row by the grain's first day. `year_start`
+  and `week_pattern` are read as words on such a calendar; on any other they are refused, and `day_start` always.
+- The statement returns its days (`today`, `first_day`, `last_day`, `covered`, each earlier period's days) as columns of
+  every row, and one row when nothing matches, `row_found` false. What a step compiled to names them
+  (`period_columns`, outside the digest).
+- A query step may give no metrics (`metrics` optional): it compiles to its period's days, for example the most
+  recently completed week of a calendar.
+- New refusal codes `no-calendar-grain` and `two-calendar-fields`. An earlier period on a calendar a table implements is
+  refused `not-in-this-version`.
+- The conformance kit: 35 check cases (case 23's later version is now 2.4.0), 81 query cases. The shop gains a 4-4-5
+  retail calendar table, `retail_calendar` (one row a day 2024 to 2028, fiscal 2024 and 2028 partial), and a one-row
+  table `today`; case 6 (the last 7 days) reads today from that table, and eight cases are new.
+
 - The schema imports BigContext Schema 1.6.0 (2.1 imported 1.5.0): a context may describe a system's connection,
   with the standard attributes `system_role`, `connection_type`, `auth_method`, `secret_store` and `credential_env`
   and HasProperty's `setting`. The examples and the cases still name 1.5.0, which stays valid.

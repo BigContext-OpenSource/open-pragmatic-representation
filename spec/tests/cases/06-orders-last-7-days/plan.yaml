@@ -1,4 +1,4 @@
-schema_version: 1.5.0
+schema_version: 1.7.0
 source:
   id: shop-cases
   title: Open Pragmatic Representation test cases
@@ -82,6 +82,16 @@ things:
 - id: t.shop.refunds.amount
   label: amount
   thing_type: field
+- id: t.shop.today
+  label: today
+  thing_type: table
+  physical_name: shop.today
+- id: t.shop.today.today
+  label: today
+  thing_type: field
+- id: t.shop.today.day_past_the_calendar
+  label: day_past_the_calendar
+  thing_type: field
 concepts:
 - id: c.net_sales
   label: Net sales
@@ -109,6 +119,9 @@ concepts:
   concept_type: dimension
 - id: c.sales_calendar
   label: Sales calendar
+  concept_type: calendar
+- id: c.store_calendar
+  label: Store calendar
   concept_type: calendar
 statements:
 - id: s.1
@@ -316,7 +329,20 @@ statements:
   time_dimension: t.shop.orders.ordered_on
   stated_by:
   - t.lena
-opr_version: 2.0.0
+- id: s.181
+  predicate: ImplementedBy
+  subject: c.store_calendar
+  object: t.shop.today
+  stated_by:
+  - t.lena
+- id: s.182
+  predicate: Contains
+  subject: t.shop.today
+  object: t.shop.today.today
+  data_role: current_date
+  stated_by:
+  - t.lena
+opr_version: 2.3.0
 planned_by: t.planner
 request:
   id: r.1
@@ -336,8 +362,10 @@ plan_steps:
   - o.1
   relies_on:
   - s.19
+  - s.181
   metrics:
   - c.orders
   period:
     last: 7
     time_grain: day
+    calendar: c.store_calendar

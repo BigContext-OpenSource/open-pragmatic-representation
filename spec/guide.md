@@ -1,7 +1,7 @@
 <!-- serves: F-060 — Write a plan in Open Pragmatic Representation, an open standard that compiles to SQL, tool calls and API calls -->
 # Writing a plan
 
-Open Pragmatic Representation 2.2. The examples are from `examples/02-question-and-approval.yaml`.
+Open Pragmatic Representation 2.3. The examples are from `examples/02-question-and-approval.yaml`.
 
 ## The document
 
@@ -10,7 +10,7 @@ A plan document is a BigContext Schema document (`schema_version`, `source`, `th
 
 | Part | Holds |
 |---|---|
-| `opr_version` | `"2.2.0"`; a 2.0 or 2.1 plan is read as 2.2 reads it |
+| `opr_version` | `"2.3.0"`; a 2.0, 2.1 or 2.2 plan is read as 2.3 reads it |
 | `planned_by` | the thing (a person or an agent) that wrote the plan |
 | `request` | what was asked, by whom, when and through what |
 | `obligations` | what must be true when the request is done, each with its checks |
@@ -31,9 +31,10 @@ request: {id: r.2, request_text: "Post last week's net sales by region to the re
           asked_by: t.omar, asked_on: "2026-11-03"}
 ```
 
-`asked_on` is the plan's date. Statements are read in force on it, and a step's period counts from it: BigContext
-Schema counts `last` and `previous` from a statement's `as_of`, else its source's, else the day the statement is
-applied, and a plan step is applied on `asked_on`. So the plan's `source` has no `as_of`.
+`asked_on` is the plan's date, the day the context is read on: statements are read in force on it. So the plan's
+`source` has no `as_of`. From 2.3 a step's period does not count from it: a `last` or `previous` period counts from
+today, which the statement reads from the data platform's current date when it runs (`compile.md`, "Calendars and
+today").
 
 ## Obligations and checks
 
@@ -58,7 +59,7 @@ it takes the place of, whose obligations it then serves.
 
 | `step_type` | Says | A compiler or runner makes of it |
 |---|---|---|
-| `QueryStep` | `metrics`, `breakdown`, `time_breakdown`, `time_dimension` (from 2.2), `filters`, `period`, `order_by`, `row_limit`, `output_names` | SQL for one engine, from the context's definitions |
+| `QueryStep` | `metrics` (none from 2.3), `breakdown`, `time_breakdown`, `time_dimension` (from 2.2), `filters`, `period`, `order_by`, `row_limit`, `output_names` | SQL for one engine, from the context's definitions |
 | `ToolStep` | `tool`, `server`, `arguments`, `action` | an MCP `tools/call` request |
 | `ApiStep` | as a tool step; the tool is an API operation, its `physical_name` the `operationId` | an HTTP request from the operation's OpenAPI description |
 | `AskStep` | `of_gaps`, `ask_to`, `channel` | a question the runner asks |
@@ -95,6 +96,20 @@ another date than a definition's, or a field its table does not mark as a date. 
 step's metrics is counted over is reported with the compiled step and changes nothing. A plan before 2.2 does not
 carry the key; null and an empty list are not the key. `compile.md` gives the order in which a total's date is found,
 and what is refused.
+
+### A period counted from today, and a calendar's tables
+
+A step writes a relative period as BigContext Schema does, `last` or `previous` n grains with their `time_grain`, and
+a period of an organization's calendar with that calendar (`calendar`). It never writes the days it works out. The
+statement counts them from today, so a plan runs the same on any later day. Where a table implements the calendar
+(one row a day, a field for each grain), a year or a month of that calendar is written as `2026` or `2026-03`. The
+statement returns the days it counted as columns of every row, with whether the calendar covers them. A step with no
+metrics, from 2.3, returns only those days: the most recently completed week of a calendar is
+(`tests/cases/75-the-previous-fiscal-week`):
+
+```yaml
+- {id: p.1, step_type: QueryStep, serves: [o.1], relies_on: [s.168, s.176], period: {previous: 1, time_grain: week, calendar: c.retail_calendar}}
+```
 
 ### Outputs
 
@@ -141,7 +156,7 @@ A checker reports each finding with its code, where it is and what is wrong. Eve
 
 | Code | Rule |
 |---|---|
-| O1 | The document fits `generated/open_pragmatic.schema.json`, and its `opr_version` is one the checker reads (up to 2.2); a query step carries `time_dimension` (a list with an entry) only from 2.2. |
+| O1 | The document fits `generated/open_pragmatic.schema.json`, and its `opr_version` is one the checker reads (up to 2.3); a query step carries `time_dimension` (a list with an entry) only from 2.2, and gives no metrics only from 2.3. |
 | O2 | BigContext Schema's checker accepts the context. |
 | O3 | Every reference names something of its kind in the document; ids are unique; a query step has no `action`; a draft's `from_steps` names query steps, and from 2.1 ask steps; each entry of a query step's `time_dimension` is a field of the context, or a concept of it other than a metric. |
 | O4 | `after` has no cycle; a step reads outputs (arguments, `runs_when` checks on rows, a draft's `from_steps`) only of query and draft steps it comes after, by names they give, and a draft reads an ask step only after it; a step whose `runs_when` waits on another's state comes after it. |
@@ -154,7 +169,7 @@ A checker reports each finding with its code, where it is and what is wrong. Eve
 | O11 | No context statement or procedure is decided or ratified by the planner. One the planner stated is a Gap, or a statement with a `decision_status`; from 2.1. At 2.0 the planner stated only Gaps. |
 | O12 | Each check has what its kind needs; a row check is on a query step and tests an output it gives. |
 | O13 | A tool, API or draft step a gate in force covers comes after an approval that approves it, asked of the gate's party; an approval comes after what it shows. |
-| O14 | The request has `asked_on`; the plan's `source` has no `as_of`. |
+| O14 | The request has `asked_on`, the day the context is read on; the plan's `source` has no `as_of`. |
 
 Whether the context is enough to compile a query step (a definition, an aggregation, a join, a field's type) is the
 compiler's question, answered with a refusal that names what is missing.

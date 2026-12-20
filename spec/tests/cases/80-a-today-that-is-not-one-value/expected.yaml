@@ -1,0 +1,7 @@
+rows: []
+ordered: true
+period:
+  today: null
+  first_day: null
+  last_day: null
+  covered: false

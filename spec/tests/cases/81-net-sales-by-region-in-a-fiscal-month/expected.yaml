@@ -1,0 +1,17 @@
+rows:
+- - East
+  - '616.74'
+- - North
+  - '2920.25'
+- - South
+  - '935.37'
+- - West
+  - '987.91'
+- - null
+  - '5951.51'
+ordered: true
+period:
+  today: '2026-11-12'
+  first_day: '2026-11-01'
+  last_day: '2026-11-28'
+  covered: true

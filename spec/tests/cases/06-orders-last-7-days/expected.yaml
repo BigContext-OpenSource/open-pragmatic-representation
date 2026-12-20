@@ -1,3 +1,8 @@
 rows:
 - - 18
 ordered: false
+period:
+  today: '2026-11-12'
+  first_day: '2026-11-06'
+  last_day: '2026-11-12'
+  covered: true

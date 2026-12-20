@@ -2,7 +2,7 @@
 id: https://w3id.org/open-pragmatic-representation
 name: open_pragmatic
 title: Open Pragmatic Representation
-version: 2.2.0
+version: 2.3.0
 description: >-
   A request and the plan that fulfils it: what must be true when it is done, the context each step relies on (BigContext
   Schema statements, unchanged), and the steps, typed so a compiler turns query, tool and API steps into SQL, MCP tool
@@ -62,7 +62,7 @@ classes:
     description: A query compiled to SQL from the context's definitions.
     slots: [metrics, breakdown, time_breakdown, time_dimension, filters, period, order_by, row_limit, output_names]
     slot_usage:
-      metrics: {required: true}
+      metrics: {description: "The metrics the step computes. From 2.3 a step may give none: it then returns its period's days alone (today, the first and last day, and whether its calendar covers them)."}
       time_dimension: {range: Element, multivalued: true, description: "From 2.2: the dates the step's period and time breakdown are read on, each a field or a concept. One is the date of the totals counted over a table that holds it as one of its dates, where their definition names none."}
 
   ToolStep:
@@ -140,7 +140,7 @@ classes:
   Compiled:
     description: What one step compiled to for one target, or why it was refused.
     slots: [of_step, target, profile, compiler, server, sql, parameters, request_body, schema_digest, words, digest, refused, reads, tables,
-            dates]
+            dates, period_columns]
     slot_usage:
       of_step: {required: true}
       target: {required: true}
@@ -176,7 +176,7 @@ slots:
   compiled: {range: Compiled, multivalued: true, inlined_as_list: true}
   request_text: {description: "The words as asked."}
   asked_by: {range: Thing}
-  asked_on: {pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "The plan's date: statements are read in force on it, and periods count from it as the day the plan is applied."}
+  asked_on: {pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "The plan's date, the day the context is read on: statements are read in force on it. From 2.3 periods no longer count from it: a period counted from today is counted by the statement from the data platform's current date (compile.md)."}
   asked_via: {range: Thing}
   obligation_text: {}
   checks: {range: Check, multivalued: true, inlined_as_list: true}
@@ -234,6 +234,7 @@ slots:
   reads: {range: Element, multivalued: true, description: "The statements resolve read for a query step: the definitions chosen, joins and the unique keys their cardinality came from, the unique keys by which a chain of joins not used repeats rows, statuses, the rules applied and their segments' implementations, the rules about fields that hold, the calendar, and for a date the step names, the Contains statements that mark it on the table and the ImplementedBy that gives a concept its field."}
   tables: {range: Thing, multivalued: true, description: "The tables a query step's statement reads."}
   dates: {range: TotalDate, multivalued: true, inlined_as_list: true, description: "From 2.2, for a query step with a period or a time breakdown: each total's date and the rule that gave it. Outside the digest."}
+  period_columns: {range: Any, description: "From 2.3, for a query step whose statement computes its days (a period counted from today, or named by a calendar table's grains) and for a step with no metrics: the names of the last columns of each row, in order: today, first_day, last_day, covered, each earlier period's first and last day, and row_found (false on the one row returned when no row matches). Outside the digest."}
   code: {range: RefusalCodeEnum}
   refers_to: {multivalued: true, description: "Ids of the elements, steps or obligations the refusal names."}
 
@@ -263,6 +264,8 @@ enums:
       no-time-zone: {}
       no-week-start: {}
       two-calendars: {}
+      no-calendar-grain: {}
+      two-calendar-fields: {}
       needs-approval: {}
       fan-out: {}
       two-join-paths: {}

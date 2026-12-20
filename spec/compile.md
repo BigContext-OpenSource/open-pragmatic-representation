@@ -1,11 +1,14 @@
 <!-- serves: F-060 — Write a plan in Open Pragmatic Representation, an open standard that compiles to SQL, tool calls and API calls -->
 # Compiling a query step
 
-Open Pragmatic Representation 2.2. A compiler turns a query step into one SQL statement for one engine, from the plan's
+Open Pragmatic Representation 2.3. A compiler turns a query step into one SQL statement for one engine, from the plan's
 context and the engine's catalog, or refuses it with a code from the list below. It chooses nothing the context leaves
-open. A plan of a later version is refused `not-in-this-version`; a 2.0 or 2.1 plan is compiled as 2.2 reads it. A query
-step's `time_dimension` is read from 2.2: a step of an earlier plan that carries it is refused `not-in-this-version`.
-A step whose `time_dimension` is absent, null or an empty list does not carry it.
+open. A plan of a later version is refused `not-in-this-version`; a 2.0, 2.1 or 2.2 plan is compiled as 2.3 reads it. A
+query step's `time_dimension` is read from 2.2: a step of an earlier plan that carries it is refused
+`not-in-this-version`. A step whose `time_dimension` is absent, null or an empty list does not carry it. A query step
+may give no metrics from 2.3: a step of an earlier plan that gives none is refused `not-in-this-version`. A period
+counted from today is computed by the statement itself, from the data platform's current date, in the same statement
+("Calendars and today").
 
 ## What the compiler reads
 
@@ -57,10 +60,13 @@ A field a statement the step uses carries is read, or tolerated (it never change
 | a condition's value | `datatype`, `value` |
 | a definition's value (an offset) | `datatype`, `unit`, `value`, `value_role` |
 | a key pair | `from_field`, `to_field` |
+| `Contains`, a mark of a calendar's table | `data_role`, `object`, `subject`, `time_grain` |
 
 Tolerated on every statement: `answers`, `as_of`, `because`, `certainty`, `currently`, `decided_by`, `decided_in`, `decided_on`, `decision_status`, `disputed_by`, `endorsed_by`, `especially_when`, `even_if`, `evidence`, `extensions`, `held_by`, `id`, `importance`, `informed`, `label`, `note`, `predicate`, `proposed_by`, `ratified_by`, `ratified_in`, `ratified_on`, `recorded_on`, `so_that`, `stated_by`, `supersedes`, `valid_from`, `valid_to`. Tolerated in a row rule's action: `detail`, `specific_verb`. Tolerated on a `JoinsTo`: `dedup`, since every total is made in its own CTE before any join, and a join that would repeat a totalled table's rows is refused `fan-out`. A rule that binds no total is not checked.
 
-On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` and `day_start` are refused.
+On a calendar, `week_start` and `time_zone` are read, and the tables that implement it ("Calendars and today").
+`year_start` and `week_pattern` are read as words on a calendar a table implements by its days, whose rows give each
+day's grains; on any other calendar they are refused. `day_start` is refused.
 
 ## What a step compiles to
 
@@ -122,10 +128,13 @@ On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` 
   - A time column is a date, a civil date-time or an instant in the engine's catalog. A number or a text marked as a
     date is refused `target-lacks-construct`, whichever rule found it.
   - A `time_dimension` that is not a list of ids is refused `not-in-this-version`, with one refusal.
-- **Period**: `start` and `end`, from the first day to the last; `last` n grains, the current one included as far as it
-  has gone, the request's day among them; `previous` n whole grains before the current one. A week starts on the
-  calendar's `week_start` (Monday or Sunday). The day of a civil date-time is as written; of an instant, in the
-  calendar's `time_zone`, else the field's, else its table's. Each table's time column is read in its own zone.
+- **Period**: `start` and `end` given as days, from the first day to the last, bound as parameters; a year or a month
+  given on the ordinary calendar is its first or last day. `last` n grains, the current one included as far as it has
+  gone, today among them, and `previous` n whole grains before the current one, are computed by the statement from
+  today ("Calendars and today"). A week starts on the calendar's `week_start` (Monday or Sunday). The day of a civil
+  date-time is as written; of an instant, in the calendar's `time_zone`, else the field's, else its table's. Each
+  table's time column is read in its own zone. A named period, and a period with only a start or only an end, are
+  refused `not-in-this-version`.
 - **Filters**: a null passes no comparison but `is_null`. A filter given only as text is refused `not-in-this-version`.
   `equal`, `not_equal`, `more_than`, `at_least`, `less_than` and `at_most` take one value, `in` and `not_in` one or
   more, `is_null` and `is_not_null` none. A filter that gives more values than its comparator takes is refused
@@ -147,10 +156,12 @@ On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` 
     a day after it lacks becomes the first day of the next month.
   - Its time key is the truncated day moved forward by the offset, so an earlier row lands on the key of the row it
     compares with. Both CTEs join the spine of keys.
+  - For a period the statement computes, it computes the earlier period's days the same way, from its own first day
+    and day after.
   - Its totals carry the same definition filters, rules and `scope` as the step's own: the definitions in force on
     `asked_on` count both periods.
   - A key with no rows in the earlier period reads a sum or a count as 0, and a change divided by it is null.
-  - A `last` period includes the request's day as far as it has gone; its earlier period covers the same days moved
+  - A `last` period includes today as far as it has gone; its earlier period covers the same days moved
     back, not the whole earlier grain.
   - A change is a derived metric over the two, compiled as its expression is written: one that multiplies by 100 gives
     a percent. No unit is converted.
@@ -163,7 +174,7 @@ On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` 
     breakdown, each CTE is one row per breakdown key, and any unit is allowed.
   - A step with no `period` is refused `offset-needs-period`. Another `value_role` on a `ComputedAs`, an offset in
     another unit, an earlier-period metric over an earlier-period metric and an offset on a cumulative metric are
-    refused `not-in-this-version`.
+    refused `not-in-this-version`. So is an earlier period on a calendar a table implements by its days.
 - **Order and limit**: nulls placed explicitly (last unless the step says first), text in byte order; a limit needs an
   order over every breakdown output.
 - **Values** are bound as parameters, each typed by its field's class.
@@ -172,6 +183,57 @@ On a calendar, `week_start`, `time_zone` are read; `year_start`, `week_pattern` 
   case kept.
 - **Only a query** reaches an engine: one statement, holding nothing that writes. A statement the read guard rejects is
   refused `guard-refused`.
+
+## Calendars and today
+
+- **A calendar's tables**: a calendar is implemented (`ImplementedBy`, a whole table: no `expression`, no `filters`) by
+  one or more tables. The one that marks its day field (`Contains`, `data_role: time_dimension`, `time_grain: day`)
+  gives its grains: one field per grain (`data_role: dimension`, `time_grain` `year`, `quarter`, `month` or `week`),
+  each the grain's whole number within its year, the year field required. A table that implements the calendar may
+  mark one field `data_role: current_date` (BigContext Schema 1.7). A `data_role` and a `time_grain` are read as data.
+  The `ImplementedBy` and `Contains` statements read are among the statements the step reads, and the tables and
+  fields among those it reads.
+- **Refused**: two fields for one grain, two day fields or two current-date fields, `two-calendar-fields`; a grain the
+  step asks for that the table marks no field for, or no year field, `no-calendar-grain`; a day or current-date field
+  that holds no date, a grain field that holds no whole number, grain fields on a table that marks no day field, a
+  calendar's date marked at another grain than day, and a mark that is no field, `not-in-this-version`.
+- **Today** is the current-date field's one value (its minimum where it equals its maximum, else null); with no such
+  field, the data platform's current date in UTC, which each profile writes explicitly ("What each engine writes"). The
+  statement reads it once. `asked_on` is the day the context is read on, not the day periods count from.
+- **Whole grains**: a grain of a calendar table is whole when each of its days has a row the day before and a row the
+  day after, each with a year. Whole grains are ranked by their first day. A year or a grain cut at the table's first
+  or last filled day is not whole.
+- **A period computed by the statement**:
+  - On the ordinary calendar, or in days on any calendar: `last` and `previous` counted from today with the engine's
+    date functions, as `periods.py` of the reference compiler counts them (a week from `week_start`; a day a month
+    lacks becomes its last day).
+  - On a calendar table's grains: `last` n runs from the first day of the n-th whole grain back, today's grain the
+    first, to today; `previous` n is the n whole grains before today's grain. `start` and `end` written as a year
+    (`2026`) or a month (`2026-03`) name the table's year, or its year and month number, from the first day of the
+    start's grain to the last of the end's; written as days they are days. A start and an end in two forms are refused
+    `not-in-this-version`.
+  - **Covered**: on the ordinary calendar when today is known; on a calendar table when today falls in a whole grain
+    and every grain the period names is whole. A period not covered has no first or last day: no row is counted, and
+    the statement says it is not covered. It is never reported as zero rows of data.
+- **A time breakdown by a calendar table's grain**: each day of a total's date joined to the whole grain it falls in;
+  the row's key is the grain's first day. A day in no whole grain groups under null.
+- **What the statement holds and returns**: a CTE `clock` (today); for a calendar table, `calendar_days` (one row a
+  day, with whether both its neighbours are days with a year) and one CTE per grain read, `calendar_<grain>s` (one row
+  a whole grain: year, number, first day, day after, rank); and `days`, one row: today, the first day and the day after,
+  each earlier period's, and `covered`. Totals filter on `days`. The outputs are a CTE `result`; the final SELECT is
+  `days` left-joined to it, so one row comes back when no row matches. After the outputs each row gives `today`,
+  `first_day`, `last_day`, `covered`, then `first_day_<n>_<unit>_earlier` and `last_day_<n>_<unit>_earlier` for each
+  earlier period, then `row_found`, false on the one row returned when no row matches. A compiler reports these
+  columns' names in order (`period_columns`), outside the digest. No day is written into the statement: its text and
+  digest do not change from day to day.
+- **A step with no metrics** (from 2.3) compiles to its period's `days` alone: `today`, `first_day`, `last_day`,
+  `covered` (for the most recently completed week of a calendar, `previous: 1`, `time_grain: week`). It needs a
+  period, and gives no breakdown, time breakdown, filters, order, limit, output names or `time_dimension`; else it is
+  refused `not-in-this-version`.
+- **Refused in this version** (`not-in-this-version`): an earlier period on a calendar a table implements by its days;
+  `day_start`; `year_start` or `week_pattern` on a calendar no table implements by its days; a period and a time
+  breakdown in two calendars. An offset in another unit than day to year, a named period, and a period with only a
+  start or only an end are refused as before.
 
 ## Rules on what a metric counts
 
@@ -244,6 +306,17 @@ Adding grains is shown for one year and applied only to a truncated first day. P
 months (`CAST(d + INTERVAL '3 month' AS DATE)`). Databricks writes `ADD_MONTHS(d, 3)` for a quarter,
 `ADD_MONTHS(d, 1)` for a month, `DATE_ADD(d, 7)` for a week and `DATE_ADD(d, 1)` for a day.
 
+Today, the data platform's current date in UTC, and a day moved back 3 months, a day the month lacks becoming its
+last day:
+
+| Profile | Today | A day 3 months back |
+|---|---|---|
+| `postgres/1` | `CAST((CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AS DATE)` | `CAST(d - INTERVAL '3 month' AS DATE)` |
+| `duckdb/1` | `CAST(timezone('UTC', current_timestamp) AS DATE)` | `CAST(d - INTERVAL 3 MONTH AS DATE)` |
+| `bigquery/1` | `CURRENT_DATE('UTC')` | `DATE_SUB(d, INTERVAL 3 MONTH)` |
+| `snowflake/1` | `TO_DATE(CONVERT_TIMEZONE('UTC', CURRENT_TIMESTAMP()))` | `DATEADD(month, -3, d)` |
+| `databricks/1` | `DATE_FROM_UNIX_DATE(CAST(UNIX_SECONDS(CURRENT_TIMESTAMP()) DIV 86400 AS INT))` | `ADD_MONTHS(d, -3)` |
+
 Databricks refuses the day of an instant (its forms depend on the session's time zone), and its profile is not yet
 run on the engine.
 
@@ -272,7 +345,7 @@ A step reports its refusals in this order; a conforming compiler reports the sam
 | `no-aggregation` | {statement} does not say how {metric} adds up (sum, count, average...). |
 | `no-base` | {statement} does not say which table {metric} is counted over. |
 | `expression-not-sql` | {statement}'s expression for {metric} is not one SQL expression over columns: {why} |
-| `not-in-this-version` | {what} is not compiled by Open Pragmatic Representation 2.2. |
+| `not-in-this-version` | {what} is not compiled by Open Pragmatic Representation 2.3. |
 | `no-field` | {name} names no field the context places in a table{where}. |
 | `no-data-type` | the engine's catalog has no column for {field}. |
 | `type-mismatch` | the context says {field} is {declared}; the engine's catalog says {actual}. |
@@ -287,6 +360,8 @@ A step reports its refusals in this order; a conforming compiler reports the sam
 | `filter-not-reachable` | the filter on {field} cannot be reached from {base}. |
 | `no-week-start` | a week is asked for and {calendar} has no week_start in force. |
 | `two-calendars` | the definition counts in {first} and the step in {second}. |
+| `no-calendar-grain` | {calendar} is implemented by {table}, which marks no field for its {grain}. |
+| `two-calendar-fields` | {table} marks {count} fields as the {what} of {calendar} ({fields}); the context does not say which one counts. |
 | `no-time-zone` | {field} holds instants and no time zone is given for its days. |
 | `limit-needs-total-order` | a row limit needs an order over every breakdown output ({missing} is not ordered). |
 | `replaced-table` | {table} is replaced by {statement}. |

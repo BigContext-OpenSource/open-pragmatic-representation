@@ -2569,6 +2569,17 @@
       }
      ]
     },
+    "period_columns": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Any"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "From 2.3, for a query step whose statement computes its days (a period counted from today, or named by a calendar table's grains) and for a step with no metrics: the names of the last columns of each row, in order: today, first_day, last_day, covered, each earlier period's first and last day, and row_found (false on the one row returned when no row matches). Outside the digest."
+    },
     "profile": {
      "type": [
       "string",
@@ -5945,7 +5956,8 @@
     "label",
     "dimension",
     "time_dimension",
-    "measure"
+    "measure",
+    "current_date"
    ],
    "title": "DataRoleEnum",
    "type": "string"
@@ -20849,7 +20861,7 @@
    },
    "properties": {
     "calendar": {
-     "description": "The calendar last and previous count in when it is not the ordinary one (a fiscal calendar, a concept of type calendar). Added in 1.3.",
+     "description": "The calendar last and previous count in when it is not the ordinary one (a fiscal calendar, a concept of type calendar). From 1.7, a start or end given as a year or a month ('2026', '2026-03') names that year or month of this calendar when the calendar is not the ordinary one. Added in 1.3.",
      "type": [
       "string",
       "null"
@@ -21693,10 +21705,14 @@
      "type": "string"
     },
     "metrics": {
+     "description": "The metrics the step computes. From 2.3 a step may give none: it then returns its period's days alone (today, the first and last day, and whether its calendar covers them).",
      "items": {
       "type": "string"
      },
-     "type": "array"
+     "type": [
+      "array",
+      "null"
+     ]
     },
     "note": {
      "description": "A remark from whoever expressed the context; never part of its meaning.",
@@ -21860,7 +21876,6 @@
     }
    },
    "required": [
-    "metrics",
     "id",
     "step_type",
     "serves"
@@ -22453,6 +22468,8 @@
     "no-time-zone",
     "no-week-start",
     "two-calendars",
+    "no-calendar-grain",
+    "two-calendar-fields",
     "needs-approval",
     "fan-out",
     "two-join-paths",
@@ -23532,7 +23549,7 @@
      ]
     },
     "asked_on": {
-     "description": "The plan's date: statements are read in force on it, and periods count from it as the day the plan is applied.",
+     "description": "The plan's date, the day the context is read on: statements are read in force on it. From 2.3 periods no longer count from it: a period counted from today is counted by the statement from the data platform's current date (compile.md).",
      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
      "type": "string"
     },
@@ -31494,5 +31511,5 @@
  ],
  "title": "open_pragmatic",
  "type": "object",
- "version": "2.2.0"
+ "version": "2.3.0"
 }

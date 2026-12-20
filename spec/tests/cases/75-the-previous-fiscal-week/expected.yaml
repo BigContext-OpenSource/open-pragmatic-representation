@@ -1,0 +1,7 @@
+rows: []
+ordered: false
+period:
+  today: '2026-11-12'
+  first_day: '2026-11-01'
+  last_day: '2026-11-07'
+  covered: true
