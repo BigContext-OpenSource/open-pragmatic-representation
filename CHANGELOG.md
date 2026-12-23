@@ -18,7 +18,9 @@
   recently completed week of a calendar.
 - New refusal codes `no-calendar-grain` and `two-calendar-fields`. An earlier period on a calendar a table implements is
   refused `not-in-this-version`.
-- The conformance kit: 35 check cases (case 23's later version is now 2.4.0), 81 query cases. The shop gains a 4-4-5
+- A rule against a join (`must_not` with the verb `join`) binds only a step that joins what it names; a step that reads
+  one of its tables alone is a finding, `rule-holds`. It was read as `use`, which closed each table it names.
+- The conformance kit: 35 check cases (case 23's later version is now 2.4.0), 83 query cases. The shop gains a 4-4-5
   retail calendar table, `retail_calendar` (one row a day 2024 to 2028, fiscal 2024 and 2028 partial), and a one-row
   table `today`; case 6 (the last 7 days) reads today from that table, and eight cases are new.
 

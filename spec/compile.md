@@ -262,7 +262,10 @@ day's grains; on any other calendar they are refused. `day_start` is refused.
 - **A table or a field in `objects`**: a step that reads it is refused under `must_not` with
   `include`, `join`, `select` or `use` (`replaced-table` with no condition, `needs-approval` when its `unless` names
   an approval state, else `rule-undecidable`), and under `must approve` until an approval step approves the step
-  first. A rule whose `scope` names metrics binds only a step computing one of them.
+  first. A rule whose `scope` names metrics binds only a step computing one of them. Under `must_not` with `join`, the
+  rule binds only a step that joins what it names: one that reads two or more of the tables among its `objects` (a field
+  stands for its table), or, when they name one table or something in no table, any two tables. A step that reads one
+  of them and does not join them is a finding, `rule-holds`.
 - **What a step reads**: a table its statement names; a field its statement names: in a total's expression, in a
   filter of that total's definition or of a rule applied to it, as that total's time column, in the breakdown, in a
   filter of the step, or as a join's key. A field is its column: the engine's catalog entry for its table's and its
