@@ -26478,7 +26478,8 @@
     "connection_type",
     "auth_method",
     "credential_env",
-    "secret_store"
+    "secret_store",
+    "access_default"
    ],
    "title": "StandardAttributeEnum",
    "type": "string"

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The schema imports BigContext Schema 1.8.0 (it imported 1.7.0): a context may say whether reading is open where no
+  access statement speaks (`access_default`). No part of a plan changes, and what a 1.7.0 document says is read as before.
 - Version 2.3.0, not yet released. A 2.0, 2.1 or 2.2 plan is read as 2.3 reads it.
 - A period counted from today (`last`, `previous`) is computed by the statement itself, from the data platform's
   current date in UTC, or from the current-date field of a table that implements the step's calendar
