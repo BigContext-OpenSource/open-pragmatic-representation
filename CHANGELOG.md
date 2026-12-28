@@ -1,10 +1,22 @@
 # Changelog
 
-## Unreleased
+## 2.3.0 (2026-12-27)
+
+The first version published since 2.0.0. It holds the changes of 2.1.0 and 2.2.0, which were not published on their own and
+are listed below. A 2.0, 2.1 or 2.2 plan is read as 2.3 reads it.
+
+What a 2.0 plan gives that it did not give before:
+
+- A period counted from today (`last`, `previous`) counts from the data platform's current date, no longer from the plan's
+  `asked_on`: the same plan gives other rows on another day.
+- Each rule on what a metric counts, and each rule about a field, that 2.0 left out is applied, refused by its code, or
+  named in a finding (2.1.0).
+- A filter with more values than its comparator takes, and a definition's filter given only as text, are refused.
+
+What is new in 2.3:
 
 - The schema imports BigContext Schema 1.8.0 (it imported 1.7.0): a context may say whether reading is open where no
   access statement speaks (`access_default`). No part of a plan changes, and what a 1.7.0 document says is read as before.
-- Version 2.3.0, not yet released. A 2.0, 2.1 or 2.2 plan is read as 2.3 reads it.
 - A period counted from today (`last`, `previous`) is computed by the statement itself, from the data platform's
   current date in UTC, or from the current-date field of a table that implements the step's calendar
   (`data_role: current_date`, BigContext Schema 1.7). `asked_on` is the day the context is read on; periods no longer
@@ -22,9 +34,20 @@
   refused `not-in-this-version`.
 - A rule against a join (`must_not` with the verb `join`) binds only a step that joins what it names; a step that reads
   one of its tables alone is a finding, `rule-holds`. It was read as `use`, which closed each table it names.
+- A filter that gives more values than its comparator takes is refused `not-in-this-version`, wherever it is read: on a
+  step, in a definition, in a rule's condition or in a segment (`compile.md`, Filters; case 73). `equal`, `not_equal`,
+  `more_than`, `at_least`, `less_than` and `at_most` take one value, `in` and `not_in` one or more, `is_null` and
+  `is_not_null` none. The standard did not say what such a filter means.
 - The conformance kit: 35 check cases (case 23's later version is now 2.4.0), 83 query cases. The shop gains a 4-4-5
   retail calendar table, `retail_calendar` (one row a day 2024 to 2028, fiscal 2024 and 2028 partial), and a one-row
-  table `today`; case 6 (the last 7 days) reads today from that table, and eight cases are new.
+  table `today`; case 6 (the last 7 days) reads today from that table, and eleven cases are new
+  (73 to 83).
+- The examples, and the check and call cases made from them, are 2.3.0 plans that name BigContext Schema 1.8.0. The query
+  cases keep the version each was written for, so plans of 2.0, 2.1 and 2.2 stay tested.
+
+## 2.2.0 (not published on its own)
+
+A 2.0 or 2.1 plan is read as 2.2 reads it.
 
 - The schema imports BigContext Schema 1.6.0 (2.1 imported 1.5.0): a context may describe a system's connection,
   with the standard attributes `system_role`, `connection_type`, `auth_method`, `secret_store` and `credential_env`
@@ -33,11 +56,6 @@
   out, whichever statements say so (`compile.md`): 2.1 refused two rules of the same segments and conditions, one on
   each input, as `inputs-count-different-rows`. A rule only one input has, and two rules that leave out different rows,
   are refused as before.
-- A filter that gives more values than its comparator takes is refused `not-in-this-version`, wherever it is read: on a
-  step, in a definition, in a rule's condition or in a segment (`compile.md`, Filters; case 73). `equal`, `not_equal`,
-  `more_than`, `at_least`, `less_than` and `at_most` take one value, `in` and `not_in` one or more, `is_null` and
-  `is_not_null` none. The standard did not say what such a filter means.
-- Version 2.2.0, not yet released. A 2.0 or 2.1 plan is read as 2.2 reads it.
 - A query step names its dates (`time_dimension`, a list of fields or concepts; `compile.md`, "The date of a total").
   A total is read on its definition's `time_dimension`; else on the step's entry that is one of its base table's dates;
   else on the base table's one date; else the step is refused `no-time-dimension`, as before. No refusal code is new.
@@ -71,7 +89,7 @@
   `shipped_on` and `ordered_week`, and `refunds` gains `approved_on`; no other value of the shop changes. Only the
   nineteen 2.2 cases describe the new columns.
 
-## 2.1.0
+## 2.1.0 (not published on its own)
 
 A 2.0 plan is read as 2.1 reads it; what 2.0 refused or dropped is compiled or refused by name.
 

@@ -1,4 +1,4 @@
-schema_version: "1.5.0"
+schema_version: "1.8.0"
 source: {id: shop-plan, title: A plan for an online shop}
 things:
   - {id: t.lena, label: Lena, thing_type: person}
@@ -45,7 +45,7 @@ statements:
     filters:
       - {description: the order is not cancelled, field: t.shop.orders.status, comparator: not_equal, values: [{value: cancelled}]}
     stated_by: [t.lena]
-opr_version: "2.0.0"
+opr_version: "2.3.0"
 planned_by: t.planner
 request: {id: r.1, request_text: "What were net sales by region in October?", asked_by: t.omar, asked_on: "2026-11-03"}
 obligations:

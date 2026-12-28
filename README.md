@@ -4,7 +4,7 @@
 An open standard for one request and the plan that fulfils it: what must be true when it is done, the context each step
 relies on, and steps a compiler turns into SQL, MCP tool calls and HTTP requests.
 
-Status: version 2.1.0; Databricks' text is written and parsed, and not yet run on the engine (see `CHANGELOG.md`).
+Status: version 2.3.0; Databricks' text is written and parsed, and not yet run on the engine (see `CHANGELOG.md`).
 Licence: Apache 2.0.
 
 A plan document is a [BigContext Schema](https://w3id.org/bigcontext-schema) document with a plan's own parts. Its
@@ -13,7 +13,7 @@ and decides nothing about the business.
 
 | Path | What |
 |---|---|
-| `spec/open_pragmatic.yaml` | the LinkML schema, importing BigContext Schema 1.6.0 |
+| `spec/open_pragmatic.yaml` | the LinkML schema, importing BigContext Schema 1.8.0 |
 | `spec/vendor/bigcontext-schema/` | BigContext Schema 1.8.0, the version imported |
 | `spec/importmap.json` | where the import resolves |
 | `spec/generated/open_pragmatic.schema.json` | the JSON Schema generated from the LinkML schema |
@@ -22,7 +22,8 @@ and decides nothing about the business.
 | `spec/compile.md` | how a query step compiles: what is read, what each engine writes, every refusal code |
 | `spec/conformance.md`, `spec/tests/` | what conforms, and the cases that show it: check cases, query cases on a generic shop with rows counted in Python, call cases |
 
-Check a plan, and compile its query steps, with the `opr` command from the `opr-compiler` package:
+Check a plan, and compile its query steps, with the `opr` command of
+[opr-compiler](https://github.com/BigContext-OpenSource/opr-compiler):
 `opr check plan.yaml`, `opr compile plan.yaml --target postgres --catalog catalog.json` (query steps for PostgreSQL,
 DuckDB, BigQuery, Snowflake and Databricks; tool steps with `--tools <server>=<tools/list reply>`; API steps with
 `--openapi <server>=<OpenAPI description>`).

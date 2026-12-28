@@ -1,4 +1,4 @@
-schema_version: 1.5.0
+schema_version: 1.8.0
 source:
   id: shop-plan
   title: A plan for an online shop
@@ -133,7 +133,7 @@ statements:
     - value: cancelled
   stated_by:
   - t.lena
-opr_version: 2.0.0
+opr_version: 2.3.0
 planned_by: t.planner
 request:
   id: r.1

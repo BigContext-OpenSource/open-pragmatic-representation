@@ -7,10 +7,11 @@ abstract: >-
 type: software
 authors:
   - name: "Big Context & Company"
-version: "2.1.0"
+version: "2.3.0"
+date-released: "2026-12-27"
 license: Apache-2.0
 repository-code: "https://github.com/BigContext-OpenSource/open-pragmatic-representation"
-url: "https://w3id.org/open-pragmatic-representation"
+url: "https://github.com/BigContext-OpenSource/open-pragmatic-representation"
 keywords:
   - plans
   - AI agents

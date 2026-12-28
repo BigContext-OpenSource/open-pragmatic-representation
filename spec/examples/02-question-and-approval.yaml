@@ -1,4 +1,4 @@
-schema_version: "1.5.0"
+schema_version: "1.8.0"
 source: {id: shop-plan, title: A plan for an online shop}
 things:
   - {id: t.lena, label: Lena, thing_type: person}
@@ -53,7 +53,7 @@ statements:
     binds: [t.omar]
     evidence: [{quote: "Anything posted to the regional managers' channel is approved by Omar first."}]
   - {id: s.12, predicate: PartOf, subject: t.chat.post, object: t.chat, stated_by: [t.lena]}
-opr_version: "2.0.0"
+opr_version: "2.3.0"
 planned_by: t.planner
 request: {id: r.2, request_text: "Post last week's net sales by region to the regional managers.", asked_by: t.omar, asked_on: "2026-11-03"}
 obligations:

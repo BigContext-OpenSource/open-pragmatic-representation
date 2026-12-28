@@ -330,7 +330,7 @@ opr_version: 2.3.0
 planned_by: t.planner
 request:
   id: r.1
-  request_text: a rule against a join, both tables read
+  request_text: a rule against a join both tables read
   asked_by: t.lena
   asked_on: '2026-11-12'
 obligations:

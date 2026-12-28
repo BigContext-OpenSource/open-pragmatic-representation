@@ -1,4 +1,4 @@
-schema_version: "1.5.0"
+schema_version: "1.8.0"
 source: {id: shop-plan, title: A plan for an online shop}
 things:
   - {id: t.lena, label: Lena, thing_type: person}
@@ -64,7 +64,7 @@ procedures:
       - id: p.month_end.3
         order: 3
         action: {verb: tell, objects: [c.net_sales], via: [t.chat]}
-opr_version: "2.0.0"
+opr_version: "2.3.0"
 planned_by: t.planner
 request: {id: r.3, request_text: "Run the month-end sales review for October.", asked_by: t.lena, asked_on: "2026-11-02"}
 obligations:
